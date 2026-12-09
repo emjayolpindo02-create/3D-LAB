@@ -1,0 +1,6 @@
+{
+  "name": "3D Interactive Science Laboratory",
+  "description": "First-person 3D interactive laboratory environment with fixed aisle viewpoint, damped drag-to-look controls, and realistic lab benches and equipment.",
+  "requestFramePermissions": [],
+  "majorCapabilities": ["MAJOR_CAPABILITY_SERVER_SIDE_GEMINI_API"]
+}
