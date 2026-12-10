@@ -300,6 +300,15 @@ export function VideoLessonsModal({
     () => VIDEO_LESSONS.find((v) => v.ruleId === selectedRuleId) ?? VIDEO_LESSONS[0],
     [selectedRuleId],
   );
+  const resolvedFeaturedVideoSrc = useMemo(() => {
+    if (typeof window !== 'undefined') {
+      const w = window as unknown as { __OFFLINE_VIDEO__?: string };
+      if (w.__OFFLINE_VIDEO__) {
+        return w.__OFFLINE_VIDEO__;
+      }
+    }
+    return FEATURED_LESSON_VIDEO_SRC;
+  }, []);
   const activeScene = activeVideo.scenes[activeSceneIdx] ?? activeVideo.scenes[0];
   const externalEmbed = useMemo(
     () => parseExternalVideoUrl(VIDEO_URLS[activeVideo.id]),
@@ -719,7 +728,7 @@ export function VideoLessonsModal({
                   <video
                     ref={mp4VideoRef}
                     data-testid="featured-lesson-video"
-                    src={FEATURED_LESSON_VIDEO_SRC}
+                    src={resolvedFeaturedVideoSrc}
                     controls
                     playsInline
                     preload="metadata"
@@ -747,11 +756,15 @@ export function VideoLessonsModal({
                     }}
                     onPause={() => setMp4Playing(false)}
                     onEnded={() => setMp4Playing(false)}
-                    onError={() =>
-                      setMp4Error(
-                        'Could not load the lesson video file. Check your connection or switch to 8 Subtopic Slides.',
-                      )
-                    }
+                    onError={() => {
+                      if (window.location.protocol === 'file:' && !(window as unknown as { __OFFLINE_VIDEO__?: string }).__OFFLINE_VIDEO__) {
+                        setPlayerMode('slides');
+                      } else {
+                        setMp4Error(
+                          'Could not load the lesson video file. Check your connection or switch to 8 Subtopic Slides.',
+                        );
+                      }
+                    }}
                     className="w-full h-full object-contain bg-[#e8f4ff]"
                   />
                 </div>

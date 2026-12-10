@@ -2,7 +2,6 @@ import { useEffect } from 'react';
 import {
   Atom,
   BookOpen,
-  BookOpenCheck,
   CheckCircle2,
   ClipboardCheck,
   Clock,
@@ -39,7 +38,6 @@ interface NavigationDrawerProps {
   onOpenPeriodicTable: () => void;
   onOpenWhiteboard: () => void;
   onOpenAssessmentTable: () => void;
-  onOpenDeploymentGuide: () => void;
   onSignOut: () => void;
   onDownloadOffline: () => void;
   onSelectRule: (ruleId: number) => void;
@@ -62,7 +60,6 @@ export function NavigationDrawer({
   onOpenPeriodicTable,
   onOpenWhiteboard,
   onOpenAssessmentTable,
-  onOpenDeploymentGuide,
   onSignOut,
   onDownloadOffline,
   onSelectRule,
@@ -301,15 +298,6 @@ export function NavigationDrawer({
             <span>
               {isDownloadingOffline ? 'Packaging Offline HTML...' : 'Download Offline HTML'}
             </span>
-          </button>
-
-          <button
-            type="button"
-            onClick={onOpenDeploymentGuide}
-            className="w-full flex items-center justify-center gap-2 px-3.5 py-2.5 min-h-[44px] rounded-xl bg-slate-900 hover:bg-slate-800 text-slate-100 text-sm font-medium border border-emerald-500/35 transition-colors cursor-pointer"
-          >
-            <BookOpenCheck className="w-4 h-4 text-emerald-300" />
-            <span>Code.gs &amp; Setup Guide</span>
           </button>
 
           {offlineStatus && (

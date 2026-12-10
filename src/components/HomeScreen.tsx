@@ -1,7 +1,6 @@
 import { useMemo, useState } from 'react';
 import {
   BookOpen,
-  BookOpenCheck,
   CheckCircle2,
   Clock,
   Download,
@@ -72,7 +71,6 @@ interface HomeScreenProps {
   onEnterLab: () => void;
   onEnterSubtopicInLab: (ruleId: number) => void;
   onOpenSignIn: () => void;
-  onOpenSetupGuide: () => void;
   onOpenVariableMetalGuide?: () => void;
   onOpenRealLifeCases?: (tab?: 'cases' | 'water') => void;
   onOpenVideoLessons?: (ruleId?: number | null) => void;
@@ -90,7 +88,6 @@ export function HomeScreen({
   onEnterLab,
   onEnterSubtopicInLab,
   onOpenSignIn,
-  onOpenSetupGuide,
   onOpenVariableMetalGuide,
   onOpenRealLifeCases,
   onOpenVideoLessons,
@@ -297,28 +294,16 @@ export function HomeScreen({
                     </button>
                   )}
 
-                  <div className="grid grid-cols-2 gap-2 pt-1 border-t border-[#e6dcff]">
+                  <div className="pt-1 border-t border-[#e6dcff]">
                     <button
                       type="button"
+                      data-testid="home-download-offline-button"
                       disabled={isDownloadingOffline}
                       onClick={onDownloadOffline}
-                      className="game-glossy-btn min-h-[44px] inline-flex items-center justify-center gap-1.5 px-2.5 py-2 rounded-xl bg-[#fff6df] hover:bg-[#ffeec2] text-[#27364d] text-xs font-bold cursor-pointer disabled:opacity-60"
+                      className="game-glossy-btn w-full min-h-[44px] inline-flex items-center justify-center gap-2 px-3 py-2 rounded-xl bg-[#fff6df] hover:bg-[#ffeec2] text-[#27364d] text-xs sm:text-sm font-bold cursor-pointer disabled:opacity-60"
                     >
                       <Download className="w-4 h-4 text-[#2f80ed]" />
-                      <span>{isDownloadingOffline ? 'Saving…' : 'Offline HTML'}</span>
-                    </button>
-
-                    <button
-                      type="button"
-                      data-testid="lobby-guide-button"
-                      onClick={() => {
-                        setIsProfileOpen(false);
-                        onOpenSetupGuide();
-                      }}
-                      className="game-glossy-btn min-h-[44px] inline-flex items-center justify-center gap-1.5 px-2.5 py-2 rounded-xl bg-[#e6dcff] hover:bg-[#d8c9fc] text-[#27364d] text-xs font-bold cursor-pointer"
-                    >
-                      <BookOpenCheck className="w-4 h-4 text-[#2f80ed]" />
-                      <span>Sheet Guide</span>
+                      <span>{isDownloadingOffline ? 'Packaging Offline HTML…' : 'Download Offline HTML'}</span>
                     </button>
                   </div>
 

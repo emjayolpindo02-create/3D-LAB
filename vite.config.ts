@@ -9,24 +9,14 @@ import {
   executeAppsScriptAction,
 } from './src/lab/appsScriptEngine';
 
-function getDrNomenDataUri(): string | null {
+function readPublicAssetAsDataUri(relPath: string, mimeType: string): string | null {
   try {
-    const imgPath = path.resolve(__dirname, 'public/assets/aistudio/image_0dcc7996.png');
+    const imgPath = path.resolve(__dirname, relPath);
     if (!fs.existsSync(imgPath)) return null;
     const buf = fs.readFileSync(imgPath);
-    return `data:image/png;base64,${buf.toString('base64')}`;
+    return `data:${mimeType};base64,${buf.toString('base64')}`;
   } catch {
     return null;
-  }
-}
-
-function getAppsScriptCodeText(): string {
-  try {
-    const gsPath = path.resolve(__dirname, 'apps-script/Code.gs');
-    if (!fs.existsSync(gsPath)) return '';
-    return fs.readFileSync(gsPath, 'utf-8');
-  } catch {
-    return '';
   }
 }
 
@@ -55,18 +45,26 @@ function offlineHtmlPlugin(): Plugin {
       fs.existsSync(path.resolve(__dirname, 'index.html'))
         ? fs.statSync(path.resolve(__dirname, 'index.html')).mtimeMs
         : 0,
+      fs.existsSync(path.resolve(__dirname, 'vite.config.ts'))
+        ? fs.statSync(path.resolve(__dirname, 'vite.config.ts')).mtimeMs
+        : 0,
     );
     const distMtime = fs.existsSync(distHtml) ? fs.statSync(distHtml).mtimeMs : 0;
 
     if (fs.existsSync(distHtml) && distMtime >= srcMtime) {
       const html = fs.readFileSync(distHtml, 'utf-8');
-      if (!html.includes('<script type="module" crossorigin src="/')) {
+      if (
+        html.includes('name="ilab-bundle"') &&
+        !html.includes('jsxDEV')
+      ) {
         return html;
       }
     }
 
     if (!pendingBuild) {
       pendingBuild = (async () => {
+        const prevNodeEnv = process.env.NODE_ENV;
+        process.env.NODE_ENV = 'production';
         try {
           await viteBuild({
             configFile: path.resolve(__dirname, 'vite.config.ts'),
@@ -75,6 +73,11 @@ function offlineHtmlPlugin(): Plugin {
           });
           return fs.readFileSync(distHtml, 'utf-8');
         } finally {
+          if (prevNodeEnv === undefined) {
+            delete process.env.NODE_ENV;
+          } else {
+            process.env.NODE_ENV = prevNodeEnv;
+          }
           pendingBuild = null;
         }
       })();
@@ -88,15 +91,21 @@ function offlineHtmlPlugin(): Plugin {
       order: 'pre',
       handler(html, ctx) {
         if (ctx.server) return html;
-        const drNomenUri = getDrNomenDataUri();
-        const codeGs = getAppsScriptCodeText();
+        const drNomenUri = readPublicAssetAsDataUri(
+          'public/assets/aistudio/image_0dcc7996.png',
+          'image/png',
+        );
+        const professorBannerUri = readPublicAssetAsDataUri(
+          'public/assets/aistudio/images__3__c4764c1a.jpg',
+          'image/jpeg',
+        );
         const assetsPayload = JSON.stringify({
           ...(drNomenUri ? { drNomen: drNomenUri } : {}),
-          ...(codeGs ? { codeGs } : {}),
+          ...(professorBannerUri ? { professorBanner: professorBannerUri } : {}),
         });
         return html.replace(
           '</head>',
-          `  <script>window.__OFFLINE_ASSETS__=${assetsPayload};</script>\n  </head>`,
+          `  <meta name="ilab-bundle" content="standalone-offline" />\n  <script>window.__OFFLINE_ASSETS__=${assetsPayload};</script>\n  </head>`,
         );
       },
     },
@@ -138,14 +147,6 @@ function offlineHtmlPlugin(): Plugin {
         });
       });
 
-      server.middlewares.use('/api/apps-script-code', (_req, res) => {
-        const codeGs = getAppsScriptCodeText();
-        res.statusCode = codeGs ? 200 : 404;
-        res.setHeader('Content-Type', 'text/plain; charset=utf-8');
-        res.setHeader('Cache-Control', 'no-store');
-        res.end(codeGs || 'Code.gs not found.');
-      });
-
       server.middlewares.use('/api/offline-html', async (_req, res) => {
         try {
           const html = await ensureSingleFileBuild();
@@ -171,7 +172,10 @@ function offlineHtmlPlugin(): Plugin {
   };
 }
 
-export default defineConfig(() => {
+export default defineConfig(({ command }) => {
+  if (command === 'build') {
+    process.env.NODE_ENV = 'production';
+  }
   return {
     plugins: [
       react(),

@@ -92,7 +92,13 @@ export function DrNomenModal({
           <div className="flex items-center gap-4 min-w-0">
             <div className="w-16 h-16 sm:w-20 sm:h-20 rounded-xl bg-white border-2 border-sky-400/70 p-1 shrink-0 overflow-hidden shadow-sm">
               <img
-                src="/assets/aistudio/image_0dcc7996.png"
+                src={
+                  (
+                    window as unknown as {
+                      __OFFLINE_ASSETS__?: { drNomen?: string };
+                    }
+                  ).__OFFLINE_ASSETS__?.drNomen || '/assets/aistudio/image_0dcc7996.png'
+                }
                 alt="Dr. Nomen, Chemistry Instructor"
                 className="w-full h-full object-contain"
               />

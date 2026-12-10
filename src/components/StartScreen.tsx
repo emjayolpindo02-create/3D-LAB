@@ -2,7 +2,6 @@ import { useEffect, useState } from 'react';
 import {
   AlertCircle,
   ArrowRight,
-  BookOpenCheck,
   Check,
   Download,
   Edit3,
@@ -24,7 +23,6 @@ interface StartScreenProps {
   isDownloadingOffline: boolean;
   offlineStatus: string | null;
   onSignedIn: (session: StudentSession, payload: RuleStatusPayload) => void;
-  onOpenDeploymentGuide: () => void;
   onDownloadOffline: () => void;
   onClose: () => void;
 }
@@ -34,7 +32,6 @@ export function StartScreen({
   isDownloadingOffline,
   offlineStatus,
   onSignedIn,
-  onOpenDeploymentGuide,
   onDownloadOffline,
   onClose,
 }: StartScreenProps) {
@@ -300,27 +297,16 @@ export function StartScreen({
           </form>
         )}
 
-        <div className="pt-3 border-t border-slate-200 flex flex-wrap items-center justify-between gap-2 text-xs">
+        <div className="pt-3 border-t border-slate-200 flex items-center justify-center text-xs">
           <button
             type="button"
+            data-testid="signin-download-offline-button"
             disabled={isDownloadingOffline}
             onClick={onDownloadOffline}
-            className="inline-flex items-center gap-1.5 font-semibold text-sky-700 hover:underline cursor-pointer disabled:opacity-60"
+            className="min-h-[40px] inline-flex items-center gap-1.5 px-3.5 py-2 rounded-lg bg-sky-50 hover:bg-sky-100 border border-sky-200 font-semibold text-sky-800 cursor-pointer disabled:opacity-60"
           >
-            <Download className="w-3.5 h-3.5" />
+            <Download className="w-4 h-4 text-sky-600" />
             <span>{isDownloadingOffline ? 'Packaging HTML…' : 'Download Offline HTML'}</span>
-          </button>
-
-          <button
-            type="button"
-            onClick={() => {
-              onClose();
-              onOpenDeploymentGuide();
-            }}
-            className="inline-flex items-center gap-1.5 font-semibold text-slate-700 hover:text-slate-950 hover:underline cursor-pointer"
-          >
-            <BookOpenCheck className="w-3.5 h-3.5 text-emerald-600" />
-            <span>Code.gs Setup Guide</span>
           </button>
         </div>
 

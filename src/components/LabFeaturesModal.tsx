@@ -6,9 +6,11 @@ import {
   CheckCircle2,
   ClipboardCheck,
   Clock,
+  Download,
   FlaskConical,
   GraduationCap,
   LayoutGrid,
+  Loader2,
   Lock,
   LockOpen,
   Users,
@@ -23,12 +25,14 @@ import { ChemProse } from './ChemFormula';
 interface LabFeaturesModalProps {
   open: boolean;
   ruleStatusMap: Record<number, RuleStatusItem>;
+  isDownloadingOffline: boolean;
+  offlineStatus: string | null;
   onClose: () => void;
   onOpenDrNomen: () => void;
   onOpenPeriodicTable: () => void;
   onOpenWhiteboard: () => void;
   onOpenAssessmentTable: (ruleId?: number) => void;
-  onOpenSetupGuide: () => void;
+  onDownloadOffline: () => void;
   onOpenVariableMetalGuide?: () => void;
   onOpenRealLifeCases?: (tab?: 'cases' | 'water') => void;
   onSelectRule: (ruleId: number) => void;
@@ -37,12 +41,14 @@ interface LabFeaturesModalProps {
 export function LabFeaturesModal({
   open,
   ruleStatusMap,
+  isDownloadingOffline,
+  offlineStatus,
   onClose,
   onOpenDrNomen,
   onOpenPeriodicTable,
   onOpenWhiteboard,
   onOpenAssessmentTable,
-  onOpenSetupGuide,
+  onDownloadOffline,
   onOpenVariableMetalGuide,
   onOpenRealLifeCases,
   onSelectRule,
@@ -305,35 +311,48 @@ export function LabFeaturesModal({
                 </div>
               )}
 
-              {/* Google Sheet Control Center Setup Card */}
+              {/* Standalone Offline HTML Card */}
               <div className="rounded-xl bg-slate-900/90 border border-emerald-400/35 p-4 flex flex-col justify-between gap-3 md:col-span-1 lg:col-span-1">
                 <div>
                   <div className="flex items-center gap-2.5 mb-2">
                     <span className="flex items-center justify-center w-10 h-10 rounded-lg bg-emerald-600 text-white shrink-0">
-                      <BookOpenCheck className="w-5 h-5" />
+                      <Download className="w-5 h-5" />
                     </span>
                     <div>
-                      <h4 className="font-semibold text-white">Google Sheet Control Center</h4>
+                      <h4 className="font-semibold text-white">Offline HTML Package</h4>
                       <p className="text-xs text-emerald-300">
-                        Apps Script Code.gs &amp; Offline HTML Setup
+                        Single-File Standalone App
                       </p>
                     </div>
                   </div>
                   <p className="text-xs sm:text-sm text-slate-300 leading-relaxed">
-                    Student registration, day-by-day progression, section locks, and scores are
-                    controlled directly in your private Google Sheet. Open the guide to view Code.gs
-                    or download Offline HTML.
+                    Save a self-contained HTML copy of I-LAB—including the 3D lab, lessons,
+                    and video walkthrough—so you can open and run it in any browser offline.
                   </p>
                 </div>
-                <button
-                  type="button"
-                  data-testid="hub-open-setup-guide"
-                  onClick={onOpenSetupGuide}
-                  className="inline-flex items-center justify-center gap-2 px-3.5 py-2 min-h-[44px] rounded-lg bg-emerald-600 hover:bg-emerald-500 text-white text-sm font-semibold transition-colors cursor-pointer"
-                >
-                  <BookOpenCheck className="w-4 h-4" />
-                  <span>Open Code.gs &amp; Setup Guide</span>
-                </button>
+                <div className="space-y-2">
+                  <button
+                    type="button"
+                    data-testid="hub-download-offline-button"
+                    disabled={isDownloadingOffline}
+                    onClick={onDownloadOffline}
+                    className="w-full inline-flex items-center justify-center gap-2 px-3.5 py-2 min-h-[44px] rounded-lg bg-emerald-600 hover:bg-emerald-500 disabled:opacity-60 text-white text-sm font-semibold transition-colors cursor-pointer"
+                  >
+                    {isDownloadingOffline ? (
+                      <Loader2 className="w-4 h-4 animate-spin" />
+                    ) : (
+                      <Download className="w-4 h-4" />
+                    )}
+                    <span>
+                      {isDownloadingOffline ? 'Packaging Offline HTML…' : 'Download Offline HTML'}
+                    </span>
+                  </button>
+                  {offlineStatus && (
+                    <p role="status" className="text-xs text-emerald-300 text-center">
+                      {offlineStatus}
+                    </p>
+                  )}
+                </div>
               </div>
             </div>
           </section>

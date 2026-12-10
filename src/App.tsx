@@ -47,7 +47,6 @@ import { StartScreen } from './components/StartScreen';
 import { HomeScreen } from './components/HomeScreen';
 import { LabPortalTransition } from './components/LabPortalTransition';
 import { AssessmentTableModal } from './components/AssessmentTableModal';
-import { SetupGuideModal } from './components/SetupGuideModal';
 import { VariableMetalGuideModal } from './components/VariableMetalGuideModal';
 import { RealLifeCasesModal } from './components/RealLifeCasesModal';
 import { VideoLessonsModal } from './components/VideoLessonsModal';
@@ -105,7 +104,6 @@ export default function App() {
   const [signOutReason, setSignOutReason] = useState<string | null>(null);
   const [lockedCountdownText, setLockedCountdownText] = useState<string | null>(null);
 
-  const [isSetupGuideOpen, setIsSetupGuideOpen] = useState(false);
   const [isSignInOpen, setIsSignInOpen] = useState<boolean>(() => {
     const skipAuth =
       typeof window !== 'undefined' &&
@@ -605,8 +603,7 @@ export default function App() {
     isAssessmentTableOpen ||
     isVariableMetalGuideOpen ||
     realLifeCasesState.open ||
-    videoLessonsState.open ||
-    isSetupGuideOpen;
+    videoLessonsState.open;
   const isModalOverlayOpenRef = useRef<boolean>(isModalOverlayOpen);
   isModalOverlayOpenRef.current = isModalOverlayOpen;
 
@@ -1146,7 +1143,6 @@ export default function App() {
         onEnterLab={handleEnterLabFromHome}
         onEnterSubtopicInLab={handleEnterSubtopicFromHome}
         onOpenSignIn={() => setIsSignInOpen(true)}
-        onOpenSetupGuide={() => setIsSetupGuideOpen(true)}
         onOpenVariableMetalGuide={() => {
           setVariableMetalGuideRuleContext(3);
           setIsVariableMetalGuideOpen(true);
@@ -1173,7 +1169,6 @@ export default function App() {
         isDownloadingOffline={isDownloadingOffline}
         offlineStatus={offlineStatus}
         onSignedIn={handleSignedIn}
-        onOpenDeploymentGuide={() => setIsSetupGuideOpen(true)}
         onDownloadOffline={handleDownloadOffline}
         onClose={() => setIsSignInOpen(false)}
       />
@@ -1202,10 +1197,6 @@ export default function App() {
           onOpenPeriodicTable={handleOpenPeriodicTable}
           onOpenWhiteboard={handleOpenWhiteboard}
           onOpenAssessmentTable={() => void handleOpenAssessmentTable()}
-          onOpenDeploymentGuide={() => {
-            setIsMenuOpen(false);
-            setIsSetupGuideOpen(true);
-          }}
           onSignOut={() => {
             if (studentSession) {
               handleSignOut();
@@ -1252,14 +1243,6 @@ export default function App() {
         onClose={() => setIsAssessmentTableOpen(false)}
       />
 
-      {/* Code.gs & Google Sheet Control Center Setup Guide Modal */}
-      <SetupGuideModal
-        open={isSetupGuideOpen}
-        isDownloadingOffline={isDownloadingOffline}
-        onDownloadOffline={handleDownloadOffline}
-        onClose={() => setIsSetupGuideOpen(false)}
-      />
-
       {/* Interactive Whiteboard Element Combiner modal */}
       <WhiteboardModal
         open={isWhiteboardOpen}
@@ -1285,15 +1268,14 @@ export default function App() {
       <LabFeaturesModal
         open={isAllFeaturesOpen}
         ruleStatusMap={ruleStatusMap}
+        isDownloadingOffline={isDownloadingOffline}
+        offlineStatus={offlineStatus}
         onClose={() => setIsAllFeaturesOpen(false)}
         onOpenDrNomen={handleOpenDrNomen}
         onOpenPeriodicTable={handleOpenPeriodicTable}
         onOpenWhiteboard={handleOpenWhiteboard}
         onOpenAssessmentTable={(ruleId) => void handleOpenAssessmentTable(ruleId)}
-        onOpenSetupGuide={() => {
-          setIsAllFeaturesOpen(false);
-          setIsSetupGuideOpen(true);
-        }}
+        onDownloadOffline={handleDownloadOffline}
         onOpenVariableMetalGuide={() => {
           setVariableMetalGuideRuleContext(3);
           setIsVariableMetalGuideOpen(true);

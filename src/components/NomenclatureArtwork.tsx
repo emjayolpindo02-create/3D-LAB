@@ -54,7 +54,13 @@ export function HeroProfessorFlaskStage() {
       <div className="relative z-10 flex items-end justify-center w-full max-w-[350px]">
         {!imgFailed ? (
           <img
-            src="/assets/aistudio/images__3__c4764c1a.jpg"
+            src={
+              (
+                window as unknown as {
+                  __OFFLINE_ASSETS__?: { professorBanner?: string };
+                }
+              ).__OFFLINE_ASSETS__?.professorBanner || '/assets/aistudio/images__3__c4764c1a.jpg'
+            }
             alt="Friendly older chemistry professor in a white lab coat and glasses waving beside a bubbling laboratory flask"
             referrerPolicy="no-referrer"
             onError={() => setImgFailed(true)}
