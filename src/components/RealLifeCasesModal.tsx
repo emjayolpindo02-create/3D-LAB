@@ -1,4 +1,4 @@
-import { useEffect, useState } from 'react';
+import { useEffect, useRef, useState } from 'react';
 import { Droplets, HelpCircle, Sparkles, Volume2, X } from 'lucide-react';
 import {
   loadVoicePreferences,
@@ -54,9 +54,16 @@ export function RealLifeCasesModal({
   highlightRuleId = null,
   onClose,
 }: RealLifeCasesModalProps) {
+  const scrollRef = useRef<HTMLDivElement | null>(null);
   const [activeTab, setActiveTab] = useState<'cases' | 'water'>(initialTab);
   const [revealedIds, setRevealedIds] = useState<Record<number, boolean>>({});
   const [isSpeaking, setIsSpeaking] = useState(false);
+
+  useEffect(() => {
+    if (scrollRef.current) {
+      scrollRef.current.scrollTop = 0;
+    }
+  }, [activeTab, open]);
 
   useEffect(() => {
     if (!open) {
@@ -101,7 +108,7 @@ export function RealLifeCasesModal({
       role="presentation"
       onClick={onClose}
       data-testid="real-life-cases-backdrop"
-      className="fixed inset-0 z-50 flex items-center justify-center bg-[#d7f0ff]/80 backdrop-blur-xs p-3 sm:p-5 overflow-y-auto"
+      className="fixed inset-0 z-50 flex items-center justify-center bg-[#d7f0ff]/88 p-3 sm:p-5 overflow-y-auto"
     >
       <section
         role="dialog"
@@ -181,7 +188,7 @@ export function RealLifeCasesModal({
         </div>
 
         {/* Scrollable Content */}
-        <div className="flex-1 min-h-0 overflow-y-auto p-5 bg-[#fafdff] space-y-4">
+        <div ref={scrollRef} className="flex-1 min-h-0 overflow-y-auto p-5 bg-[#fafdff] space-y-4">
           {activeTab === 'cases' ? (
             <>
               {highlightRuleId && (

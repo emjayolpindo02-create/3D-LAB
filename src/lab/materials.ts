@@ -217,11 +217,11 @@ export function createLabMaterials(textures: LabTextures, isSoftwareGl: boolean)
 
   const corridorGlass = track(
     new THREE.MeshPhysicalMaterial({
-      color: 0x273540,
-      roughness: 0.12,
-      metalness: 0.15,
+      color: 0xd8f0ff,
+      roughness: 0.14,
+      metalness: 0.05,
       transparent: true,
-      opacity: 0.68,
+      opacity: 0.78,
       clearcoat: 0.8,
     }),
   );

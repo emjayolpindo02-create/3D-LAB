@@ -1,6 +1,9 @@
+import type { DrNomenGesture } from '../lab/videoLessonsData';
+
 interface DrNomenAvatarProps {
   isSpeaking?: boolean;
-  size?: 'sm' | 'md';
+  size?: 'sm' | 'md' | 'lg';
+  gesture?: DrNomenGesture;
   showNameTag?: boolean;
 }
 
@@ -60,9 +63,15 @@ export function DrNomenSoundWave({ active }: { active: boolean }) {
 export function DrNomenAvatar({
   isSpeaking = false,
   size = 'md',
+  gesture = 'idle',
   showNameTag = true,
 }: DrNomenAvatarProps) {
-  const dimClass = size === 'sm' ? 'w-14 h-14' : 'w-16 h-16 sm:w-20 sm:h-20';
+  const dimClass =
+    size === 'sm'
+      ? 'w-14 h-14'
+      : size === 'lg'
+        ? 'w-28 h-28 sm:w-36 sm:h-36'
+        : 'w-16 h-16 sm:w-20 sm:h-20';
 
   return (
     <div className="inline-flex items-center gap-2.5 shrink-0">
@@ -151,6 +160,78 @@ export function DrNomenAvatar({
             stroke="#27364d"
             strokeWidth="2.2"
           />
+
+          {/* Scene Gesture Props */}
+          {gesture === 'wave' && (
+            <g className="prof-wave" style={{ transformOrigin: '20px 96px' }}>
+              <path
+                d="M15 98 L16 74"
+                stroke="#ffffff"
+                strokeWidth="9"
+                strokeLinecap="round"
+              />
+              <circle cx="16" cy="70" r="8.5" fill="#ffe1cb" stroke="#27364d" strokeWidth="2.4" />
+              <path
+                d="M7 61 Q12 53 20 55"
+                fill="none"
+                stroke="#2f80ed"
+                strokeWidth="2.2"
+                strokeLinecap="round"
+              />
+            </g>
+          )}
+          {gesture === 'point' && (
+            <g>
+              <rect
+                x="89"
+                y="72"
+                width="20"
+                height="12"
+                rx="6"
+                fill="#ffe1cb"
+                stroke="#27364d"
+                strokeWidth="2.3"
+              />
+              <path
+                d="M106 77 L116 77"
+                stroke="#ffe1cb"
+                strokeWidth="6"
+                strokeLinecap="round"
+              />
+              <path
+                d="M106 77 L116 77"
+                stroke="#27364d"
+                strokeWidth="2.2"
+                strokeLinecap="round"
+              />
+            </g>
+          )}
+          {gesture === 'thumbsUp' && (
+            <g>
+              <rect
+                x="90"
+                y="76"
+                width="16"
+                height="14"
+                rx="5"
+                fill="#ffe1cb"
+                stroke="#27364d"
+                strokeWidth="2.3"
+              />
+              <path
+                d="M97 76 L97 64"
+                stroke="#ffe1cb"
+                strokeWidth="6.5"
+                strokeLinecap="round"
+              />
+              <path
+                d="M97 76 L97 64"
+                stroke="#27364d"
+                strokeWidth="2.3"
+                strokeLinecap="round"
+              />
+            </g>
+          )}
         </svg>
       </div>
 

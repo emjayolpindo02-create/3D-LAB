@@ -501,12 +501,12 @@ export const NOMENCLATURE_RULES: NomenclatureRule[] = [
       },
       {
         id: 'r3-q7',
-        prompt: 'What is the IUPAC/Stock name of Hg2Cl2 (where Hg is +1)?',
+        prompt: 'What is the IUPAC/Stock name of Hg2Br2 (where Hg is +1)?',
         options: [
-          'mercuric chloride',
-          'dimercury chloride',
-          'mercury (I) chloride',
-          'mercury (II) chloride',
+          'mercuric bromide',
+          'dimercury bromide',
+          'mercury (I) bromide',
+          'mercury (II) bromide',
         ],
       },
       {
@@ -571,12 +571,12 @@ export const NOMENCLATURE_RULES: NomenclatureRule[] = [
       },
       {
         id: 'r3-q14',
-        prompt: 'What is the IUPAC/Stock name of HgCl2 (where Cl is -1)?',
+        prompt: 'What is the IUPAC/Stock name of HgBr2 (where Br is -1)?',
         options: [
-          'mercuric chloride',
-          'mercurous chloride',
-          'mercury (I) chloride',
-          'mercury (II) chloride',
+          'mercuric bromide',
+          'mercurous bromide',
+          'mercury (I) bromide',
+          'mercury (II) bromide',
         ],
       },
     ],
@@ -779,12 +779,12 @@ export const NOMENCLATURE_RULES: NomenclatureRule[] = [
     assessment: [
       {
         id: 'r5-q1',
-        prompt: 'How is HCl named as an aqueous binary acid?',
+        prompt: 'How is H2S named as an aqueous binary acid?',
         options: [
-          'chloric acid',
-          'chlorous acid',
-          'hydrochloric acid',
-          'hydrogen chlorate',
+          'sulfuric acid',
+          'sulfurous acid',
+          'hydrogen sulfide',
+          'hydrosulfuric acid',
         ],
       },
       {
@@ -804,8 +804,8 @@ export const NOMENCLATURE_RULES: NomenclatureRule[] = [
       },
       {
         id: 'r5-q4',
-        prompt: 'What is the chemical formula for hydrochloric acid?',
-        options: ['H2Cl', 'HCl', 'HClO', 'HClO3'],
+        prompt: 'What is the chemical formula for hydrosulfuric acid?',
+        options: ['H2S', 'H2SO3', 'H2SO4', 'HS'],
       },
       {
         id: 'r5-q5',
@@ -830,7 +830,7 @@ export const NOMENCLATURE_RULES: NomenclatureRule[] = [
       {
         id: 'r5-q8',
         prompt: 'Which acid formula represents a binary acid rather than an oxyacid?',
-        options: ['HBrO3', 'HCl', 'HClO3', 'HNO3'],
+        options: ['H2S', 'HClO3', 'HIO3', 'HNO3'],
       },
       {
         id: 'r5-q9',
@@ -844,12 +844,12 @@ export const NOMENCLATURE_RULES: NomenclatureRule[] = [
       },
       {
         id: 'r5-q10',
-        prompt: 'Why does hydrochloric acid contain the "hydro-" prefix?',
+        prompt: 'Why does hydroiodic acid contain the "hydro-" prefix?',
         options: [
           'It is a binary acid with no oxygen',
           'Hydrogen has a -1 charge in the acid',
           'It contains three different elements',
-          'Bromine is replaced by polyatomic sulfate',
+          'Iodine forms a three-element oxyanion',
         ],
       },
       {
@@ -866,10 +866,10 @@ export const NOMENCLATURE_RULES: NomenclatureRule[] = [
         id: 'r5-q13',
         prompt: 'Which pair correctly distinguishes a binary acid from its oxyacid relative?',
         options: [
-          'HCl (chloric) vs. HClO3 (hydrochloric)',
-          'HCl (hydrochloric) vs. HClO3 (chloric)',
+          'H2S (hydrosulfuric) vs. H2SO3 (sulfurous)',
           'HI (iodic acid) vs. HIO3 (hydroiodic acid)',
-          'HClO2 (hydrochloric) vs. HCl (chlorous acid)',
+          'H2S (sulfuric acid) vs. H2SO4 (hydrosulfuric)',
+          'H2SO3 (hydrosulfuric) vs. H2S (sulfurous acid)',
         ],
       },
       {
@@ -877,9 +877,9 @@ export const NOMENCLATURE_RULES: NomenclatureRule[] = [
         prompt: 'Which pair correctly matches a binary acid formula with its name?',
         options: [
           'HI = iodic acid',
-          'HCl = chloric acid',
+          'H2S = sulfuric acid',
           'HI = hydroiodic acid',
-          'HCl = hydrogen chlorate',
+          'H2S = hydrogen sulfate',
         ],
       },
     ],
@@ -1163,22 +1163,22 @@ export const NOMENCLATURE_RULES: NomenclatureRule[] = [
       },
       {
         id: 'r7-q6',
-        prompt: 'What is the IUPAC/Stock name of FeSO4?',
+        prompt: 'What is the IUPAC/Stock name of FeCO3?',
         options: [
-          'iron sulfate',
-          'ferric sulfate',
-          'iron (II) sulfate',
-          'iron (III) sulfate',
+          'iron carbonate',
+          'ferric carbonate',
+          'iron (II) carbonate',
+          'iron (III) carbonate',
         ],
       },
       {
         id: 'r7-q7',
-        prompt: 'What is the traditional name of FeSO4 (where Fe is +2)?',
+        prompt: 'What is the traditional name of FeCO3 (where Fe is +2)?',
         options: [
-          'ferric sulfate',
-          'ferrous sulfate',
-          'ferrous sulfite',
-          'iron (II) sulfate',
+          'ferric carbonate',
+          'ferrous carbonate',
+          'ferrous carbonite',
+          'iron (II) carbonate',
         ],
       },
       {

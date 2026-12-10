@@ -50,10 +50,10 @@ body,
 @keyframes shieldGlowPulse {
   0%,
   100% {
-    filter: drop-shadow(0 8px 18px rgba(47, 128, 237, 0.42)) drop-shadow(0 0 12px rgba(255, 212, 94, 0.52));
+    transform: translateY(0) scale(1);
   }
   50% {
-    filter: drop-shadow(0 10px 24px rgba(47, 128, 237, 0.56)) drop-shadow(0 0 18px rgba(255, 212, 94, 0.78));
+    transform: translateY(-2px) scale(1.025);
   }
 }
 
@@ -224,27 +224,22 @@ canvas {
 
 .bb-float {
   animation: bbFloat 7s ease-in-out infinite;
-  will-change: transform;
 }
 
 .bb-atom-drift {
   animation: bbAtomDrift 13s ease-in-out infinite;
-  will-change: transform;
 }
 
 .bb-orbit {
   animation: bbOrbitSpin 7.5s linear infinite;
-  will-change: transform;
 }
 
 .bb-orbit-reverse {
   animation: bbOrbitSpinReverse 9.5s linear infinite;
-  will-change: transform;
 }
 
 .bb-bubble-rise {
   animation: bbBubbleRise 4.8s ease-in infinite;
-  will-change: transform, opacity;
 }
 
 .portal-glitch {
@@ -401,6 +396,21 @@ canvas {
   animation: nomenWaveBar 0.55s ease-in-out infinite;
 }
 
+@keyframes videoSceneEnter {
+  0% {
+    opacity: 0;
+    transform: translateY(8px);
+  }
+  100% {
+    opacity: 1;
+    transform: translateY(0);
+  }
+}
+
+.video-scene-enter {
+  animation: videoSceneEnter 260ms ease-out both;
+}
+
 @media (prefers-reduced-motion: reduce) {
   .criss-cross-line,
   .criss-cross-line-reverse,
@@ -424,6 +434,10 @@ canvas {
   .nomen-mouth-talk,
   .nomen-wave-bar {
     animation: none !important;
+  }
+  .video-scene-enter {
+    animation: none !important;
+    transition: opacity 150ms ease-out;
   }
   .game-glossy-btn,
   .shield-enter-btn {

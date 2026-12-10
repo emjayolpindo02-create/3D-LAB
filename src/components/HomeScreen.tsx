@@ -6,6 +6,7 @@ import {
   Clock,
   Download,
   Droplets,
+  Film,
   FlaskConical,
   Home,
   LayoutGrid,
@@ -14,6 +15,7 @@ import {
   LogIn,
   LogOut,
   MessageCircle,
+  Play,
   Sprout,
   X,
 } from 'lucide-react';
@@ -73,6 +75,7 @@ interface HomeScreenProps {
   onOpenSetupGuide: () => void;
   onOpenVariableMetalGuide?: () => void;
   onOpenRealLifeCases?: (tab?: 'cases' | 'water') => void;
+  onOpenVideoLessons?: (ruleId?: number | null) => void;
   onDownloadOffline: () => void;
   onSignOut: () => void;
 }
@@ -90,6 +93,7 @@ export function HomeScreen({
   onOpenSetupGuide,
   onOpenVariableMetalGuide,
   onOpenRealLifeCases,
+  onOpenVideoLessons,
   onDownloadOffline,
   onSignOut,
 }: HomeScreenProps) {
@@ -425,8 +429,27 @@ export function HomeScreen({
           {/* FEATURED PICTURE BANNERS: POSITIONED BELOW-RIGHT OF PROFESSOR — TAP TO OPEN DIRECTLY */}
           <aside
             aria-label="Featured Chemistry Guides"
-            className="relative z-20 flex flex-col gap-2.5 sm:gap-3.5 w-[162px] sm:w-[272px] lg:w-[318px] self-end shrink-0 pointer-events-auto mr-1 sm:mr-0"
+            className="relative z-20 flex flex-col gap-2.5 sm:gap-3 w-[162px] sm:w-[272px] lg:w-[318px] self-end shrink-0 pointer-events-auto mr-1 sm:mr-0"
           >
+            {onOpenVideoLessons && (
+              <button
+                type="button"
+                data-testid="home-watch-dr-nomen-button"
+                onClick={() => onOpenVideoLessons(null)}
+                className="game-glossy-btn relative min-h-[46px] px-3 py-2 rounded-2xl bg-[#2f80ed] hover:bg-[#1f6fd8] text-[#ffffff] border-2 border-[#ffffff] ring-2 ring-[#8fd3ff] shadow-[0_8px_20px_rgba(47,128,237,0.22)] flex items-center justify-between gap-2 cursor-pointer"
+              >
+                <span className="flex items-center gap-2 min-w-0">
+                  <Film className="w-4 h-4 sm:w-5 sm:h-5 text-[#ffd45e] shrink-0" />
+                  <span className="font-display text-xs sm:text-sm uppercase tracking-wide truncate">
+                    Watch Dr. Nomen
+                  </span>
+                </span>
+                <span className="px-2 py-0.5 rounded-lg bg-[#ffd45e] text-[#27364d] font-display text-[10px] sm:text-xs shrink-0">
+                  2:00 Video
+                </span>
+              </button>
+            )}
+
             {/* Banner 1: WHAT IS CHEMICAL NOMENCLATURE? */}
             <button
               type="button"
@@ -583,7 +606,7 @@ export function HomeScreen({
         <div
           role="presentation"
           onClick={() => setIsNomenclatureModalOpen(false)}
-          className="fixed inset-0 z-50 flex items-center justify-center bg-[#d7f0ff]/75 backdrop-blur-xs p-4"
+          className="fixed inset-0 z-50 flex items-center justify-center bg-[#d7f0ff]/88 p-4"
         >
           <section
             role="dialog"
@@ -842,7 +865,7 @@ export function HomeScreen({
         <div
           role="presentation"
           onClick={() => setIsRealLifeModalOpen(false)}
-          className="fixed inset-0 z-50 flex items-center justify-center bg-[#d7f0ff]/75 backdrop-blur-xs p-4"
+          className="fixed inset-0 z-50 flex items-center justify-center bg-[#d7f0ff]/88 p-4"
         >
           <section
             role="dialog"
@@ -946,7 +969,7 @@ export function HomeScreen({
         <div
           role="presentation"
           onClick={() => setIsSubtopicsModalOpen(false)}
-          className="fixed inset-0 z-50 flex items-center justify-center bg-[#d7f0ff]/75 backdrop-blur-xs p-4"
+          className="fixed inset-0 z-50 flex items-center justify-center bg-[#d7f0ff]/88 p-4"
         >
           <section
             role="dialog"
@@ -1020,10 +1043,8 @@ export function HomeScreen({
                   const preview = getRulePreviewExample(rule);
 
                   return (
-                    <button
+                    <div
                       key={rule.id}
-                      type="button"
-                      data-testid={`home-subtopic-${rule.id}`}
                       data-subtopic-status={
                         isNextDay
                           ? 'locked-next-day'
@@ -1033,11 +1054,7 @@ export function HomeScreen({
                               ? 'passed'
                               : 'open'
                       }
-                      onClick={() => {
-                        setIsSubtopicsModalOpen(false);
-                        onEnterSubtopicInLab(rule.id);
-                      }}
-                      className={`game-glossy-btn w-full h-full min-h-fit text-left p-4 rounded-2xl border-2 hover:scale-[1.01] cursor-pointer flex flex-col justify-between gap-2.5 shadow-xs ${
+                      className={`w-full h-full min-h-fit p-4 rounded-2xl border-2 flex flex-col justify-between gap-2.5 shadow-xs ${
                         isNextDay
                           ? 'bg-[#fff6df] border-[#ffd45e]'
                           : locked
@@ -1047,54 +1064,81 @@ export function HomeScreen({
                               : 'bg-[#ffffff] border-[#8fd3ff]'
                       }`}
                     >
-                      <div className="flex items-center justify-between gap-2 w-full">
-                        <span className="px-2.5 py-0.5 rounded-lg bg-[#2f80ed] text-[#ffffff] font-display text-xs uppercase tracking-wider shrink-0">
-                          Subtopic {rule.id}
-                        </span>
-                        {isNextDay ? (
-                          <span className="inline-flex items-center gap-1 text-sm font-bold text-[#9a6300] shrink-0">
-                            <Clock className="w-4 h-4" />
-                            <span>Next Day</span>
+                      <button
+                        type="button"
+                        data-testid={`home-subtopic-${rule.id}`}
+                        onClick={() => {
+                          setIsSubtopicsModalOpen(false);
+                          onEnterSubtopicInLab(rule.id);
+                        }}
+                        className="w-full text-left flex flex-col gap-2.5 cursor-pointer group"
+                      >
+                        <div className="flex items-center justify-between gap-2 w-full">
+                          <span className="px-2.5 py-0.5 rounded-lg bg-[#2f80ed] text-[#ffffff] font-display text-xs uppercase tracking-wider shrink-0">
+                            Subtopic {rule.id}
                           </span>
-                        ) : locked ? (
-                          <span className="inline-flex items-center gap-1 text-sm font-bold text-[#5a6782] shrink-0">
-                            <Lock className="w-4 h-4" />
-                            <span>Locked</span>
+                          {isNextDay ? (
+                            <span className="inline-flex items-center gap-1 text-sm font-bold text-[#9a6300] shrink-0">
+                              <Clock className="w-4 h-4" />
+                              <span>Next Day</span>
+                            </span>
+                          ) : locked ? (
+                            <span className="inline-flex items-center gap-1 text-sm font-bold text-[#5a6782] shrink-0">
+                              <Lock className="w-4 h-4" />
+                              <span>Locked</span>
+                            </span>
+                          ) : passed ? (
+                            <span className="inline-flex items-center gap-1 text-sm font-bold text-[#1f7a53] shrink-0">
+                              <CheckCircle2 className="w-4 h-4" />
+                              <span>Passed</span>
+                            </span>
+                          ) : (
+                            <span className="inline-flex items-center gap-1 text-sm font-bold text-[#2f80ed] shrink-0">
+                              <LockOpen className="w-4 h-4" />
+                              <span>Open</span>
+                            </span>
+                          )}
+                        </div>
+
+                        <h3 className="font-display text-lg text-[#27364d] leading-snug group-hover:text-[#1b5ec2]">
+                          {rule.title}
+                        </h3>
+
+                        <div className="flex items-center justify-between gap-2 rounded-xl bg-[#f3faff] border border-[#dceeff] px-3 py-1.5 text-base w-full">
+                          <span className="font-mono font-bold text-[#2f80ed] shrink-0">
+                            <ChemFormula formula={preview.formula} />
                           </span>
-                        ) : passed ? (
-                          <span className="inline-flex items-center gap-1 text-sm font-bold text-[#1f7a53] shrink-0">
-                            <CheckCircle2 className="w-4 h-4" />
-                            <span>Passed</span>
+                          <span className="font-bold text-[#27364d] truncate min-w-0 text-right">
+                            {preview.name}
                           </span>
-                        ) : (
-                          <span className="inline-flex items-center gap-1 text-sm font-bold text-[#2f80ed] shrink-0">
-                            <LockOpen className="w-4 h-4" />
-                            <span>Open</span>
-                          </span>
+                        </div>
+                      </button>
+
+                      <div className="flex items-center justify-between gap-2 pt-1">
+                        <p className="text-sm font-medium text-[#4c5f7a] leading-snug">
+                          {locked
+                            ? isSignedIn
+                              ? st?.lockReason || 'Locked by teacher'
+                              : 'Pass Rule 1 or sign in to unlock'
+                            : 'Tap card to open in 3D Lab →'}
+                        </p>
+
+                        {onOpenVideoLessons && !locked && (
+                          <button
+                            type="button"
+                            data-testid={`home-subtopic-watch-${rule.id}`}
+                            onClick={() => {
+                              setIsSubtopicsModalOpen(false);
+                              onOpenVideoLessons(rule.id);
+                            }}
+                            className="min-h-[40px] inline-flex items-center gap-1.5 px-3 py-1.5 rounded-xl bg-[#e6f4ff] hover:bg-[#d5ecff] border border-[#8fd3ff] text-[#1b5ec2] font-bold text-xs shrink-0 cursor-pointer"
+                          >
+                            <Play className="w-3.5 h-3.5" />
+                            <span>Watch</span>
+                          </button>
                         )}
                       </div>
-
-                      <h3 className="font-display text-lg text-[#27364d] leading-snug">
-                        {rule.title}
-                      </h3>
-
-                      <div className="flex items-center justify-between gap-2 rounded-xl bg-[#f3faff] border border-[#dceeff] px-3 py-1.5 text-base w-full">
-                        <span className="font-mono font-bold text-[#2f80ed] shrink-0">
-                          <ChemFormula formula={preview.formula} />
-                        </span>
-                        <span className="font-bold text-[#27364d] truncate min-w-0 text-right">
-                          {preview.name}
-                        </span>
-                      </div>
-
-                      <p className="text-base font-medium text-[#4c5f7a] leading-snug">
-                        {locked
-                          ? isSignedIn
-                            ? st?.lockReason || 'Locked by teacher'
-                            : 'Pass Rule 1 or sign in to unlock'
-                          : 'Tap to open in 3D Lab →'}
-                      </p>
-                    </button>
+                    </div>
                   );
                 })}
               </div>

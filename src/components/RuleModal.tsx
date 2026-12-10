@@ -5,6 +5,7 @@ import {
   CheckCircle2,
   ClipboardCheck,
   Droplets,
+  Film,
   Lock,
   Sparkles,
   Target,
@@ -27,6 +28,7 @@ interface RuleModalProps {
   onOpenAssessmentTable?: (ruleId: number) => void;
   onOpenVariableMetalGuide?: (ruleId: 3 | 7) => void;
   onOpenRealLifeCases?: (tab?: 'cases' | 'water', ruleId?: number) => void;
+  onOpenVideoLessons?: (ruleId: number) => void;
   onClose: () => void;
   onSelectRule?: (ruleId: number) => void;
 }
@@ -287,6 +289,7 @@ export function RuleModal({
   onOpenAssessmentTable,
   onOpenVariableMetalGuide,
   onOpenRealLifeCases,
+  onOpenVideoLessons,
   onClose,
   onSelectRule,
 }: RuleModalProps) {
@@ -329,7 +332,7 @@ export function RuleModal({
         onClose();
       }}
       data-testid="rule-modal-backdrop"
-      className="fixed inset-0 z-30 flex items-center justify-center bg-[#d7f0ff]/80 backdrop-blur-xs p-3 sm:p-6 overflow-y-auto"
+      className="fixed inset-0 z-30 flex items-center justify-center bg-[#d7f0ff]/88 p-3 sm:p-6 overflow-y-auto"
     >
       <div
         role="dialog"
@@ -390,6 +393,33 @@ export function RuleModal({
         </div>
 
         <div className="mt-5 space-y-5">
+          {onOpenVideoLessons && (
+            <div className="rounded-2xl bg-[#eef8ff] border-2 border-[#8fd3ff] p-3.5 sm:px-5 flex flex-wrap items-center justify-between gap-3">
+              <div className="flex items-center gap-3 min-w-0">
+                <div className="w-10 h-10 rounded-xl bg-[#2f80ed] text-[#ffffff] flex items-center justify-center shrink-0">
+                  <Film className="w-5 h-5 text-[#ffd45e]" />
+                </div>
+                <div className="min-w-0">
+                  <p className="font-display text-base sm:text-lg text-[#1b5ec2]">
+                    Prefer a quick video walkthrough?
+                  </p>
+                  <p className="text-sm font-medium text-[#4c5f7a]">
+                    Watch Dr. Nomen&apos;s lesson video or step-by-step interactive slides for Subtopic {rule.id}.
+                  </p>
+                </div>
+              </div>
+              <button
+                type="button"
+                data-testid="lesson-watch-dr-nomen-button"
+                onClick={() => onOpenVideoLessons(rule.id)}
+                className="game-glossy-btn min-h-[44px] inline-flex items-center gap-2 px-4 py-2 rounded-xl bg-[#2f80ed] hover:bg-[#1f6fd8] text-[#ffffff] font-display text-sm sm:text-base tracking-wide shadow-xs cursor-pointer shrink-0"
+              >
+                <Film className="w-4 h-4 text-[#ffd45e]" />
+                <span>Watch Dr. Nomen</span>
+              </button>
+            </div>
+          )}
+
           {/* 1. WHY IT MATTERS CARD AT THE VERY TOP (BEFORE LEARNING OBJECTIVES) */}
           <section
             data-testid="why-it-matters-box"

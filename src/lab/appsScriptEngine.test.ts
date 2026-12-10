@@ -20,6 +20,7 @@ import { NOMENCLATURE_RULES } from './rulesData';
 import { SERVER_ANSWER_KEYS } from './serverAnswerKeys';
 import { VARIABLE_METAL_GUIDE_FORMULAS } from './dualNomenclatureData';
 import { PART2_WORKED_EXAMPLE_FORMULAS } from './stepByStepData';
+import { VIDEO_LESSON_FORMULAS } from './videoLessonsData';
 
 function buildCorrectSubmission(ruleId: number, count = 10) {
   const key = SERVER_ANSWER_KEYS[ruleId];
@@ -99,6 +100,9 @@ test('All 8 rules have 14-item pools, synced SERVER_ANSWER_KEYS & Code.gs keys, 
     }
     for (const workedFormula of PART2_WORKED_EXAMPLE_FORMULAS) {
       lessonFormulas.add(workedFormula);
+    }
+    for (const videoFormula of VIDEO_LESSON_FORMULAS) {
+      lessonFormulas.add(videoFormula);
     }
 
     for (const q of rule.assessment) {

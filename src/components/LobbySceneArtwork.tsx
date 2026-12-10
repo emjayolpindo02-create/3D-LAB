@@ -14,7 +14,7 @@ export function LobbyLaboratoryScene({ backgroundUrl }: LabBackgroundProps) {
           src={customUrl}
           alt="Bright laboratory background"
           referrerPolicy="no-referrer"
-          className="w-full h-full object-cover blur-[2px] scale-105 opacity-90"
+          className="w-full h-full object-cover scale-105 opacity-90"
         />
         <div
           className="absolute inset-0"
@@ -33,7 +33,7 @@ export function LobbyLaboratoryScene({ backgroundUrl }: LabBackgroundProps) {
       <svg
         viewBox="0 0 1440 900"
         preserveAspectRatio="xMidYMid slice"
-        className="w-full h-full blur-[1.6px] scale-[1.02]"
+        className="w-full h-full scale-[1.02]"
       >
         <defs>
           <linearGradient id="labWallGrad" x1="0%" y1="0%" x2="100%" y2="100%">
@@ -291,7 +291,7 @@ export function LobbyProfessorCharacter({ professorUrl, isSpeaking = false }: Pr
           src={customUrl}
           alt="Chemistry Professor"
           referrerPolicy="no-referrer"
-          className="h-full w-auto max-w-none object-contain drop-shadow-[0_14px_24px_rgba(39,54,77,0.22)]"
+          className="h-full w-auto max-w-none object-contain"
         />
       </div>
     );
@@ -300,7 +300,7 @@ export function LobbyProfessorCharacter({ professorUrl, isSpeaking = false }: Pr
   return (
     <svg
       viewBox="0 0 320 460"
-      className="prof-breath h-full w-auto drop-shadow-[0_14px_24px_rgba(39,54,77,0.22)] overflow-visible"
+      className="prof-breath h-full w-auto overflow-visible"
       aria-hidden="true"
     >
       {/* Ground Contact Shadow */}

@@ -17,6 +17,7 @@ import {
   createLookState,
   DEFAULT_DAMPING_LAMBDA,
   isTapMovement,
+  MAX_TAP_MOVEMENT_PX,
   stepLookDamping,
 } from './lab/cameraController';
 import { buildLaboratoryScene, LabSceneHandle } from './lab/labScene';
@@ -26,6 +27,8 @@ import {
   apiGetRuleStatus,
   apiSubmitScore,
   loadSavedStudentSession,
+  normalizeRuleStatusList,
+  normalizeRuleStatusPayload,
   RuleStatusItem,
   RuleStatusPayload,
   saveStudentSession,
@@ -47,6 +50,7 @@ import { AssessmentTableModal } from './components/AssessmentTableModal';
 import { SetupGuideModal } from './components/SetupGuideModal';
 import { VariableMetalGuideModal } from './components/VariableMetalGuideModal';
 import { RealLifeCasesModal } from './components/RealLifeCasesModal';
+import { VideoLessonsModal } from './components/VideoLessonsModal';
 import { initDrNomenVoiceListener } from './lab/drNomenVoice';
 
 type RaycastTarget =
@@ -54,6 +58,7 @@ type RaycastTarget =
   | { type: 'dr-nomen' }
   | { type: 'periodic-table' }
   | { type: 'assessment-table' }
+  | { type: 'video-tv' }
   | { type: 'rule'; ruleId: number }
   | null;
 
@@ -140,6 +145,10 @@ export default function App() {
     tab: 'cases' | 'water';
     ruleId: number | null;
   }>({ open: false, tab: 'cases', ruleId: null });
+  const [videoLessonsState, setVideoLessonsState] = useState<{
+    open: boolean;
+    ruleId: number | null;
+  }>({ open: false, ruleId: null });
 
   const [isDownloadingOffline, setIsDownloadingOffline] = useState(false);
   const [offlineStatus, setOfflineStatus] = useState<string | null>(null);
@@ -159,22 +168,26 @@ export default function App() {
     setIsAssessmentTableOpen(false);
     setIsVariableMetalGuideOpen(false);
     setRealLifeCasesState((prev) => ({ ...prev, open: false }));
+    setVideoLessonsState((prev) => ({ ...prev, open: false }));
   }, []);
 
-  const applyServerPayload = useCallback((payload: RuleStatusPayload) => {
+  const applyServerPayload = useCallback((rawPayload: RuleStatusPayload) => {
+    const payload = normalizeRuleStatusPayload(rawPayload);
     setRuleStatus(payload);
     if (typeof payload.serverNowMs === 'number') {
       setServerClockOffsetMs(payload.serverNowMs - Date.now());
     }
     setStudentSession((prev) => {
       if (!prev) return prev;
-      if (prev.name === payload.name && prev.section === payload.section) {
+      const nextName = payload.name || prev.name;
+      const nextSection = payload.section || prev.section;
+      if (prev.name === nextName && prev.section === nextSection) {
         return prev;
       }
       const updated: StudentSession = {
         ...prev,
-        name: payload.name,
-        section: payload.section,
+        name: nextName,
+        section: nextSection,
       };
       saveStudentSession(updated);
       return updated;
@@ -248,8 +261,9 @@ export default function App() {
 
   const ruleStatusMap = useMemo(() => {
     const map: Record<number, RuleStatusItem> = {};
+    const serverRules = Array.isArray(ruleStatus?.rules) ? ruleStatus.rules : [];
     for (const r of NOMENCLATURE_RULES) {
-      const found = ruleStatus?.rules.find((x) => x.ruleId === r.id);
+      const found = serverRules.find((x) => x.ruleId === r.id);
       if (found) {
         map[r.id] = found;
       } else {
@@ -372,9 +386,10 @@ export default function App() {
         if (!fresh && !loadSavedStudentSession()) {
           return;
         }
-        isLocked = fresh
-          ? Boolean(fresh.rules.find((x) => x.ruleId === ruleId)?.locked ?? true)
-          : Boolean(ruleStatusMap[ruleId]?.locked);
+        isLocked =
+          fresh && Array.isArray(fresh.rules)
+            ? Boolean(fresh.rules.find((x) => x.ruleId === ruleId)?.locked ?? true)
+            : Boolean(ruleStatusMap[ruleId]?.locked);
       }
       if (isLocked) {
         setLockedDialogRuleId(ruleId);
@@ -400,9 +415,10 @@ export default function App() {
       setActiveRuleId(targetRuleId);
       if (studentSession) {
         void refreshRuleStatus().then((fresh) => {
-          const locked = fresh
-            ? Boolean(fresh.rules.find((x) => x.ruleId === targetRuleId)?.locked ?? true)
-            : Boolean(lockedRuleMap[targetRuleId]);
+          const locked =
+            fresh && Array.isArray(fresh.rules)
+              ? Boolean(fresh.rules.find((x) => x.ruleId === targetRuleId)?.locked ?? true)
+              : Boolean(lockedRuleMap[targetRuleId]);
           if (locked) {
             setActiveRuleId(null);
             setLockedDialogRuleId(targetRuleId);
@@ -436,9 +452,10 @@ export default function App() {
       if (!fresh && !loadSavedStudentSession()) {
         return;
       }
-      const effectiveLocked = fresh
-        ? Boolean(fresh.rules.find((x) => x.ruleId === ruleId)?.locked ?? true)
-        : Boolean(lockedRuleMap[ruleId]);
+      const effectiveLocked =
+        fresh && Array.isArray(fresh.rules)
+          ? Boolean(fresh.rules.find((x) => x.ruleId === ruleId)?.locked ?? true)
+          : Boolean(lockedRuleMap[ruleId]);
 
       if (effectiveLocked) {
         setActiveRuleId(null);
@@ -474,6 +491,19 @@ export default function App() {
     closeAllLabModals();
     setIsAllFeaturesOpen(true);
   }, [closeAllLabModals]);
+
+  // Opens Dr. Nomen's Video Lessons using existing client lock state only (ZERO server/Sheet requests)
+  const handleOpenVideoLessons = useCallback(
+    (ruleId?: number | null) => {
+      setHasInteracted(true);
+      closeAllLabModals();
+      setVideoLessonsState({
+        open: true,
+        ruleId: typeof ruleId === 'number' ? ruleId : null,
+      });
+    },
+    [closeAllLabModals],
+  );
 
   const handleOpenAssessmentTable = useCallback(
     async (ruleId?: number) => {
@@ -513,6 +543,7 @@ export default function App() {
       }
 
       setServerClockOffsetMs(res.data.serverNowMs - Date.now());
+      const safeRules = normalizeRuleStatusList(res.data.rules, studentSession.section);
       setRuleStatus((prev) =>
         prev
           ? {
@@ -520,7 +551,7 @@ export default function App() {
               serverNowMs: res.data.serverNowMs,
               maxAttempts: res.data.maxAttempts,
               unlimitedAttempts: res.data.unlimitedAttempts,
-              rules: res.data.rules,
+              rules: safeRules,
             }
           : {
               name: studentSession.name,
@@ -530,7 +561,7 @@ export default function App() {
               daysToWait: 1,
               maxAttempts: res.data.maxAttempts,
               unlimitedAttempts: res.data.unlimitedAttempts,
-              rules: res.data.rules,
+              rules: safeRules,
             },
       );
       return { ok: true, data: res.data };
@@ -574,6 +605,7 @@ export default function App() {
     isAssessmentTableOpen ||
     isVariableMetalGuideOpen ||
     realLifeCasesState.open ||
+    videoLessonsState.open ||
     isSetupGuideOpen;
   const isModalOverlayOpenRef = useRef<boolean>(isModalOverlayOpen);
   isModalOverlayOpenRef.current = isModalOverlayOpen;
@@ -605,6 +637,9 @@ export default function App() {
 
   const handleOpenAssessmentTableRef = useRef(handleOpenAssessmentTable);
   handleOpenAssessmentTableRef.current = handleOpenAssessmentTable;
+
+  const handleOpenVideoLessonsRef = useRef(handleOpenVideoLessons);
+  handleOpenVideoLessonsRef.current = handleOpenVideoLessons;
 
   const activeRule =
     activeRuleId !== null
@@ -818,6 +853,9 @@ export default function App() {
         if (data?.interactiveType === 'assessment-table') {
           return { type: 'assessment-table' };
         }
+        if (data?.interactiveType === 'video-tv') {
+          return { type: 'video-tv' };
+        }
         if (typeof data?.ruleId === 'number') {
           return { type: 'rule', ruleId: data.ruleId };
         }
@@ -852,7 +890,7 @@ export default function App() {
         return;
       }
 
-      if (!hasDragged && !isTapMovement(downX, downY, e.clientX, e.clientY, 4)) {
+      if (!hasDragged && !isTapMovement(downX, downY, e.clientX, e.clientY, MAX_TAP_MOVEMENT_PX)) {
         hasDragged = true;
         setIsDragging(true);
         setHasInteracted(true);
@@ -886,6 +924,8 @@ export default function App() {
           handleOpenPeriodicTableRef.current();
         } else if (hit?.type === 'assessment-table') {
           void handleOpenAssessmentTableRef.current();
+        } else if (hit?.type === 'video-tv') {
+          handleOpenVideoLessonsRef.current(null);
         } else if (hit?.type === 'rule') {
           void handleSelectRuleRef.current(hit.ruleId);
         }
@@ -1114,6 +1154,7 @@ export default function App() {
         onOpenRealLifeCases={(tab = 'cases') => {
           setRealLifeCasesState({ open: true, tab, ruleId: null });
         }}
+        onOpenVideoLessons={(ruleId) => handleOpenVideoLessons(ruleId)}
         onDownloadOffline={handleDownloadOffline}
         onSignOut={handleSignOut}
       />
@@ -1193,6 +1234,7 @@ export default function App() {
         onOpenRealLifeCases={(tab = 'cases', ruleId) => {
           setRealLifeCasesState({ open: true, tab, ruleId: ruleId ?? null });
         }}
+        onOpenVideoLessons={(ruleId) => handleOpenVideoLessons(ruleId)}
         onClose={() => setActiveRuleId(null)}
         onSelectRule={(id) => void handleSelectRule(id)}
       />
@@ -1275,6 +1317,15 @@ export default function App() {
         initialTab={realLifeCasesState.tab}
         highlightRuleId={realLifeCasesState.ruleId}
         onClose={() => setRealLifeCasesState((prev) => ({ ...prev, open: false }))}
+      />
+
+      {/* Light-themed Dr. Nomen's Video Lessons Player (no server tracking) */}
+      <VideoLessonsModal
+        open={videoLessonsState.open}
+        initialRuleId={videoLessonsState.ruleId}
+        lockedRuleMap={lockedRuleMap}
+        onClose={() => setVideoLessonsState((prev) => ({ ...prev, open: false }))}
+        onOpenRuleLesson={(rid) => void handleSelectRule(rid)}
       />
 
       {/* Locked Rule Dialog — reveals NO rule content */}

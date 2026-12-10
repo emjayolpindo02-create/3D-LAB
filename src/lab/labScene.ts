@@ -18,12 +18,14 @@ import {
   createOpenRuleBook,
   createPetriDishStack,
   createRingStandWithBurette,
+  createSideWallVideoTvStation,
   createSnakePlant,
   createTestTubeRack,
   createWashBottle,
   FloatingRuleLabelHandle,
   LabStudentHandle,
   OpenRuleBookHandle,
+  SideWallVideoTvHandle,
 } from './equipment';
 import { NOMENCLATURE_RULES } from './rulesData';
 import { RuleLockStatus } from './progression';
@@ -195,7 +197,7 @@ function buildIslandLabTable(
   }
 
   // 6. Central benchtop gas turrets & vertical utility drop pipes to ceiling (y = 3.24)
-  for (const pipeZ of [-1.05, 0.85]) {
+  for (const pipeZ of [-1.38, 1.38]) {
     const collar = new THREE.Mesh(new THREE.CylinderGeometry(0.028, 0.032, 0.025, 14), mats.chrome);
     collar.position.set(0, totalH + 0.0125, pipeZ);
     group.add(collar);
@@ -479,11 +481,10 @@ export function buildLaboratoryScene(renderer: THREE.WebGLRenderer, isSoftwareGl
   addBox(scene, 0.18, roomH, roomD, maxX + 0.09, roomH / 2, midZ, mats.wallCream, false);
   addBox(scene, 0.02, 0.13, roomD, maxX - 0.01, 0.065, midZ, mats.baseboardGrey, false);
 
-  // Dark-framed tinted corridor windows along right wall
-  addBox(scene, 0.07, 1.32, 4.4, maxX - 0.02, 1.62, -0.3, mats.doorDarkFrame, false);
-  for (let i = 0; i < 4; i++) {
-    const wz = -1.92 + i * 1.08;
-    const cGlass = new THREE.Mesh(new THREE.PlaneGeometry(0.96, 1.18), mats.corridorGlass);
+  // Light white-framed sky-tinted corridor windows flanking the Side-Wall Video TV bay (leaving z=-1.75..+1.05 clear)
+  for (const wz of [-2.3, 1.65]) {
+    addBox(scene, 0.07, 1.32, 0.92, maxX - 0.02, 1.62, wz, mats.acWhite, false);
+    const cGlass = new THREE.Mesh(new THREE.PlaneGeometry(0.8, 1.18), mats.corridorGlass);
     cGlass.rotation.y = -Math.PI / 2;
     cGlass.position.set(maxX - 0.06, 1.62, wz);
     scene.add(cGlass);
@@ -699,11 +700,19 @@ export function buildLaboratoryScene(renderer: THREE.WebGLRenderer, isSoftwareGl
   assessmentStation.group.position.set(0, 0, 4.15);
   scene.add(assessmentStation.group);
 
+  // Large Side-Wall Flatscreen TV on Right Wall (x = maxX - 0.02, y = 2.02m, z = -0.35)
+  const sideWallTv: SideWallVideoTvHandle = createSideWallVideoTvStation(mats, maxAniso);
+  sideWallTv.group.position.set(maxX - 0.02, 2.02, -0.35);
+  sideWallTv.group.rotation.y = -Math.PI / 2;
+  scene.add(sideWallTv.group);
+  scene.add(sideWallTv.titleGroup);
+
   const labelHitMeshes = [
     wbPlane,
     periodicMesh,
     ...drNomen.hitMeshes,
     ...assessmentStation.hitMeshes,
+    ...sideWallTv.hitMeshes,
     ...floatingLabels.map((l) => l.hitMesh),
     ...bookHitMeshes,
   ];
@@ -734,6 +743,11 @@ export function buildLaboratoryScene(renderer: THREE.WebGLRenderer, isSoftwareGl
     assessmentStation.nameplateGroup.quaternion.copy(tempInvQuat).multiply(cameraQuat);
     assessmentStation.nameplateGroup.position.y =
       assessmentStation.nameplateBaseY + Math.sin(elapsedSec * 1.65 + 1.1) * 0.024;
+
+    sideWallTv.setLockStatuses(lockStatuses);
+    sideWallTv.titleGroup.quaternion.copy(cameraQuat);
+    sideWallTv.titleGroup.position.y =
+      sideWallTv.titleBasePos.y + Math.sin(elapsedSec * 1.65 + 2.2) * 0.022;
   };
 
   const updateWhiteboardDisplay = (combo: WhiteboardComboDisplay | null) => {
@@ -802,6 +816,7 @@ export function buildLaboratoryScene(renderer: THREE.WebGLRenderer, isSoftwareGl
       floatingLabels.forEach((l) => l.dispose());
       drNomen.dispose();
       assessmentStation.dispose();
+      sideWallTv.dispose();
       studentHandles.forEach((s) => s.dispose());
       extraTextures.forEach((t) => t.dispose());
       extraMaterials.forEach((m) => m.dispose());

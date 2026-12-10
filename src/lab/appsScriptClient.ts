@@ -113,6 +113,131 @@ function resolveEndpointUrl(): string | null {
   return null;
 }
 
+export function buildDefaultRuleStatusList(section = ''): RuleStatusItem[] {
+  const names = [
+    'Criss-Cross Method (Writing Formulas)',
+    'Metal (1 oxidation no.) + Nonmetal',
+    'Metal (variable oxidation no.) + Nonmetal',
+    'Nonmetal + Nonmetal',
+    'Binary Acids (Hydrogen + Halogen)',
+    'Metal (1 oxidation no.) + Polyatomic Ion',
+    'Metal (variable) + Polyatomic Ion',
+    'Ternary Acids (Hydrogen + Polyatomic Ion)',
+  ];
+  return names.map((ruleName, idx) => {
+    const ruleId = idx + 1;
+    const locked = ruleId !== 1;
+    return {
+      ruleId,
+      ruleName,
+      section,
+      status: locked ? 'locked-previous' : 'unlocked',
+      locked,
+      passed: false,
+      lockReason: locked ? `Pass Rule ${ruleId - 1} first` : '',
+      opensOn: null,
+      opensAtMs: null,
+      attemptsUsed: 0,
+      maxAttempts: 3,
+      unlimitedAttempts: false,
+    };
+  });
+}
+
+export function normalizeRuleStatusList(
+  rawRules: unknown,
+  fallbackSection = '',
+): RuleStatusItem[] {
+  const defaults = buildDefaultRuleStatusList(fallbackSection);
+  if (!Array.isArray(rawRules)) {
+    return defaults;
+  }
+
+  return defaults.map((fallbackItem) => {
+    const match = rawRules.find(
+      (entry): entry is Partial<RuleStatusItem> =>
+        Boolean(entry && typeof entry === 'object' && Number((entry as Partial<RuleStatusItem>).ruleId) === fallbackItem.ruleId),
+    );
+    if (!match) return fallbackItem;
+
+    const validStatus =
+      match.status === 'passed' ||
+      match.status === 'unlocked' ||
+      match.status === 'locked-next-day' ||
+      match.status === 'locked-previous' ||
+      match.status === 'locked-sheet'
+        ? match.status
+        : fallbackItem.status;
+
+    return {
+      ruleId: fallbackItem.ruleId,
+      ruleName:
+        typeof match.ruleName === 'string' && match.ruleName.trim()
+          ? match.ruleName
+          : fallbackItem.ruleName,
+      section: typeof match.section === 'string' ? match.section : fallbackSection,
+      status: validStatus,
+      locked: typeof match.locked === 'boolean' ? match.locked : fallbackItem.locked,
+      passed: typeof match.passed === 'boolean' ? match.passed : fallbackItem.passed,
+      lockReason: typeof match.lockReason === 'string' ? match.lockReason : fallbackItem.lockReason,
+      opensOn: typeof match.opensOn === 'string' ? match.opensOn : null,
+      opensAtMs: typeof match.opensAtMs === 'number' && Number.isFinite(match.opensAtMs) ? match.opensAtMs : null,
+      attemptsUsed:
+        typeof match.attemptsUsed === 'number' && Number.isFinite(match.attemptsUsed)
+          ? match.attemptsUsed
+          : 0,
+      maxAttempts:
+        match.maxAttempts === null
+          ? null
+          : typeof match.maxAttempts === 'number' && Number.isFinite(match.maxAttempts)
+            ? match.maxAttempts
+            : fallbackItem.maxAttempts,
+      unlimitedAttempts:
+        typeof match.unlimitedAttempts === 'boolean'
+          ? match.unlimitedAttempts
+          : fallbackItem.unlimitedAttempts,
+    };
+  });
+}
+
+export function normalizeRuleStatusPayload(
+  raw: unknown,
+  fallbackName = '',
+  fallbackSection = '',
+): RuleStatusPayload {
+  const obj = raw && typeof raw === 'object' ? (raw as Record<string, unknown>) : {};
+  const section = typeof obj.section === 'string' ? obj.section : fallbackSection;
+  const rawRules = Array.isArray(obj.rules)
+    ? obj.rules
+    : Array.isArray(obj.ruleStatuses)
+      ? obj.ruleStatuses
+      : Array.isArray(obj.statuses)
+        ? obj.statuses
+        : undefined;
+
+  return {
+    name: typeof obj.name === 'string' ? obj.name : fallbackName,
+    section,
+    serverNowMs:
+      typeof obj.serverNowMs === 'number' && Number.isFinite(obj.serverNowMs)
+        ? obj.serverNowMs
+        : Date.now(),
+    timeZone: typeof obj.timeZone === 'string' && obj.timeZone ? obj.timeZone : 'Asia/Manila',
+    daysToWait:
+      typeof obj.daysToWait === 'number' && Number.isFinite(obj.daysToWait)
+        ? obj.daysToWait
+        : 1,
+    maxAttempts:
+      obj.maxAttempts === null
+        ? null
+        : typeof obj.maxAttempts === 'number' && Number.isFinite(obj.maxAttempts)
+          ? obj.maxAttempts
+          : 3,
+    unlimitedAttempts: Boolean(obj.unlimitedAttempts),
+    rules: normalizeRuleStatusList(rawRules, section),
+  };
+}
+
 export async function callBackend<T>(
   action: string,
   payload: Record<string, unknown> = {},
@@ -142,14 +267,25 @@ export async function callBackend<T>(
     }
 
     const rawText = await res.text();
-    const parsed = JSON.parse(rawText) as ApiResponse<T>;
+    const parsed = JSON.parse(rawText) as Record<string, unknown> | null;
     if (!parsed || typeof parsed !== 'object' || typeof parsed.ok !== 'boolean') {
       return {
         ok: false,
         error: 'Unexpected response from server.',
       };
     }
-    return parsed;
+    if (!parsed.ok) {
+      return {
+        ok: false,
+        error: typeof parsed.error === 'string' && parsed.error ? parsed.error : 'Server request failed.',
+      };
+    }
+
+    const unwrapped =
+      parsed.data && typeof parsed.data === 'object'
+        ? (parsed.data as T)
+        : (parsed as unknown as T);
+    return { ok: true, data: unwrapped };
   } catch {
     return {
       ok: false,
@@ -199,35 +335,99 @@ export function apiGetConfig() {
   return callBackend<SheetConfigPayload>('getConfig');
 }
 
-export function apiLogin(
+export async function apiLogin(
   name: string,
   section: string,
   confirmed = false,
-) {
-  return callBackend<LoginResponsePayload>('login', {
+): Promise<ApiResponse<LoginResponsePayload>> {
+  const res = await callBackend<Record<string, unknown>>('login', {
     name,
     section,
     confirmed,
   });
+  if (!res.ok) return res;
+
+  const data = res.data && typeof res.data === 'object' ? res.data : {};
+  if (data.needsConfirmation === true) {
+    return {
+      ok: true,
+      data: {
+        needsConfirmation: true,
+        cleanName: typeof data.cleanName === 'string' ? data.cleanName : name.trim(),
+        cleanSection: typeof data.cleanSection === 'string' ? data.cleanSection : section.trim(),
+      },
+    };
+  }
+
+  const sessionToken = typeof data.sessionToken === 'string' ? data.sessionToken.trim() : '';
+  if (!sessionToken) {
+    return {
+      ok: false,
+      error: 'Server returned an incomplete login response. Please check your deployed Code.gs.',
+    };
+  }
+
+  const normalized = normalizeRuleStatusPayload(data, name.trim(), section.trim());
+  return {
+    ok: true,
+    data: {
+      ...normalized,
+      needsConfirmation: false,
+      sessionToken,
+    },
+  };
 }
 
-export function apiGetRuleStatus(sessionToken: string, ruleId?: number) {
-  return callBackend<RuleStatusPayload>(
+export async function apiGetRuleStatus(
+  sessionToken: string,
+  ruleId?: number,
+): Promise<ApiResponse<RuleStatusPayload>> {
+  const res = await callBackend<Record<string, unknown>>(
     'getRuleStatus',
     typeof ruleId === 'number' ? { sessionToken, ruleId } : { sessionToken },
   );
+  if (!res.ok) return res;
+  return {
+    ok: true,
+    data: normalizeRuleStatusPayload(res.data),
+  };
 }
 
-export function apiSubmitScore(
+export async function apiSubmitScore(
   sessionToken: string,
   ruleId: number,
   answers: Array<{ id: string; answer: string }>,
   elapsedMs?: number,
-) {
-  return callBackend<SubmitScorePayload>('submitScore', {
+): Promise<ApiResponse<SubmitScorePayload>> {
+  const res = await callBackend<Record<string, unknown>>('submitScore', {
     sessionToken,
     ruleId,
     answers,
     ...(typeof elapsedMs === 'number' ? { elapsedMs } : {}),
   });
+  if (!res.ok) return res;
+
+  const data = res.data && typeof res.data === 'object' ? res.data : {};
+  const normalized = normalizeRuleStatusPayload(data);
+  return {
+    ok: true,
+    data: {
+      submitted: Boolean(data.submitted ?? true),
+      passed: Boolean(data.passed),
+      attemptsExhausted: Boolean(data.attemptsExhausted),
+      message: typeof data.message === 'string' ? data.message : 'Assessment graded.',
+      ruleId:
+        typeof data.ruleId === 'number' && Number.isFinite(data.ruleId)
+          ? data.ruleId
+          : ruleId,
+      attemptNo:
+        typeof data.attemptNo === 'number' && Number.isFinite(data.attemptNo)
+          ? data.attemptNo
+          : 1,
+      maxAttempts: normalized.maxAttempts,
+      unlimitedAttempts: normalized.unlimitedAttempts,
+      serverNowMs: normalized.serverNowMs,
+      rules: normalized.rules,
+    },
+  };
 }

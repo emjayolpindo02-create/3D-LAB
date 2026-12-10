@@ -4,6 +4,7 @@ import { NomenclatureRule } from './rulesData';
 import { RuleLockStatus } from './progression';
 import { getRuleTheme } from './ruleThemes';
 import { LabStudent } from './studentsData';
+import { VIDEO_LESSONS, VIDEOS_FOLLOW_RULE_LOCKS } from './videoLessonsData';
 
 function createShadowDisc(mats: LabMaterials, radius: number): THREE.Mesh {
   const geo = new THREE.CircleGeometry(radius, 24);
@@ -2047,6 +2048,519 @@ export function createAssessmentTableStation(
     nameplateGroup,
     nameplateBaseY,
     hitMeshes,
+    dispose: () => {
+      ownedTextures.forEach((t) => t.dispose());
+      ownedMaterials.forEach((m) => m.dispose());
+    },
+  };
+}
+
+export interface SideWallVideoTvHandle {
+  group: THREE.Group;
+  titleGroup: THREE.Group;
+  titleBasePos: THREE.Vector3;
+  hitMeshes: THREE.Mesh[];
+  setLockStatuses: (lockStatuses: Record<number, RuleLockStatus>) => void;
+  dispose: () => void;
+}
+
+function drawIdleTvMenuCanvas(
+  ctx: CanvasRenderingContext2D,
+  lockStatuses: Record<number, RuleLockStatus>,
+): void {
+  const W = 1024;
+  const H = 576;
+
+  // Light sky-to-cream studio gradient (NO dark backgrounds)
+  const bg = ctx.createLinearGradient(0, 0, W, H);
+  bg.addColorStop(0, '#eaf7ff');
+  bg.addColorStop(0.55, '#ffffff');
+  bg.addColorStop(1, '#fff8e2');
+  ctx.fillStyle = bg;
+  ctx.fillRect(0, 0, W, H);
+
+  // Top light header ribbon
+  ctx.fillStyle = '#dff2ff';
+  ctx.fillRect(0, 0, W, 86);
+  ctx.fillStyle = '#8fd3ff';
+  ctx.fillRect(0, 84, W, 3);
+
+  // Header left title
+  ctx.fillStyle = '#1b5ec2';
+  ctx.font = 'bold 34px sans-serif';
+  ctx.textAlign = 'left';
+  ctx.textBaseline = 'middle';
+  ctx.fillText("Dr. Nomen's Video Lessons", 28, 43);
+
+  // Header right "Tap to watch" pill
+  drawRoundedRectPath(ctx, 738, 18, 254, 50, 25);
+  ctx.fillStyle = '#2f80ed';
+  ctx.fill();
+  ctx.strokeStyle = '#ffd45e';
+  ctx.lineWidth = 3;
+  ctx.stroke();
+
+  // Play triangle inside pill
+  ctx.fillStyle = '#ffd45e';
+  ctx.beginPath();
+  ctx.moveTo(766, 33);
+  ctx.lineTo(784, 43);
+  ctx.lineTo(766, 53);
+  ctx.closePath();
+  ctx.fill();
+
+  ctx.fillStyle = '#ffffff';
+  ctx.font = 'bold 23px sans-serif';
+  ctx.textAlign = 'left';
+  ctx.fillText('Tap to watch', 798, 44);
+
+  // Left Card: Dr. Nomen waving
+  drawRoundedRectPath(ctx, 26, 108, 248, 440, 24);
+  ctx.fillStyle = '#ffffff';
+  ctx.fill();
+  ctx.strokeStyle = '#8fd3ff';
+  ctx.lineWidth = 3.5;
+  ctx.stroke();
+
+  // Soft blue arch behind Dr. Nomen
+  drawRoundedRectPath(ctx, 42, 124, 216, 290, 20);
+  ctx.fillStyle = '#e8f6ff';
+  ctx.fill();
+
+  // Waving hand on left
+  ctx.save();
+  ctx.translate(76, 265);
+  ctx.rotate(-0.32);
+  ctx.fillStyle = '#ffe1cb';
+  ctx.strokeStyle = '#27364d';
+  ctx.lineWidth = 3.5;
+  ctx.beginPath();
+  ctx.arc(0, 0, 17, 0, Math.PI * 2);
+  ctx.fill();
+  ctx.stroke();
+  // Motion wave arcs
+  ctx.strokeStyle = '#2f80ed';
+  ctx.lineWidth = 3;
+  ctx.beginPath();
+  ctx.arc(-8, -14, 16, Math.PI * 1.05, Math.PI * 1.65);
+  ctx.stroke();
+  ctx.restore();
+
+  // Coat shoulders
+  ctx.fillStyle = '#ffffff';
+  ctx.strokeStyle = '#27364d';
+  ctx.lineWidth = 4;
+  ctx.beginPath();
+  ctx.moveTo(76, 396);
+  ctx.quadraticCurveTo(84, 326, 150, 324);
+  ctx.quadraticCurveTo(216, 326, 224, 396);
+  ctx.closePath();
+  ctx.fill();
+  ctx.stroke();
+
+  // Shirt V & tie
+  ctx.fillStyle = '#8fd3ff';
+  ctx.beginPath();
+  ctx.moveTo(132, 324);
+  ctx.lineTo(168, 324);
+  ctx.lineTo(150, 368);
+  ctx.closePath();
+  ctx.fill();
+  ctx.fillStyle = '#2f80ed';
+  ctx.beginPath();
+  ctx.moveTo(145, 330);
+  ctx.lineTo(155, 330);
+  ctx.lineTo(156, 384);
+  ctx.lineTo(150, 394);
+  ctx.lineTo(144, 384);
+  ctx.closePath();
+  ctx.fill();
+
+  // Head + white hair
+  ctx.fillStyle = '#dce6f2';
+  ctx.beginPath();
+  ctx.arc(150, 224, 54, Math.PI * 0.9, Math.PI * 2.1);
+  ctx.fill();
+  ctx.strokeStyle = '#27364d';
+  ctx.lineWidth = 3.5;
+  ctx.stroke();
+
+  ctx.fillStyle = '#ffe1cb';
+  ctx.beginPath();
+  ctx.ellipse(150, 240, 46, 50, 0, 0, Math.PI * 2);
+  ctx.fill();
+  ctx.stroke();
+
+  // Glasses
+  ctx.strokeStyle = '#2f80ed';
+  ctx.lineWidth = 4;
+  drawRoundedRectPath(ctx, 114, 220, 30, 22, 7);
+  ctx.stroke();
+  drawRoundedRectPath(ctx, 156, 220, 30, 22, 7);
+  ctx.stroke();
+  ctx.beginPath();
+  ctx.moveTo(144, 231);
+  ctx.lineTo(156, 231);
+  ctx.stroke();
+
+  // Eyes
+  ctx.fillStyle = '#27364d';
+  ctx.beginPath();
+  ctx.arc(129, 231, 4.5, 0, Math.PI * 2);
+  ctx.arc(171, 231, 4.5, 0, Math.PI * 2);
+  ctx.fill();
+
+  // Smile + mustache
+  ctx.fillStyle = '#ff7b7b';
+  ctx.beginPath();
+  ctx.arc(150, 266, 12, 0.1, Math.PI - 0.1);
+  ctx.fill();
+  ctx.fillStyle = '#e2eaf4';
+  ctx.strokeStyle = '#27364d';
+  ctx.lineWidth = 2.5;
+  ctx.beginPath();
+  ctx.ellipse(139, 258, 13, 6, -0.2, 0, Math.PI * 2);
+  ctx.fill();
+  ctx.stroke();
+  ctx.beginPath();
+  ctx.ellipse(161, 258, 13, 6, 0.2, 0, Math.PI * 2);
+  ctx.fill();
+  ctx.stroke();
+
+  // Left card bottom caption
+  drawRoundedRectPath(ctx, 42, 430, 216, 46, 14);
+  ctx.fillStyle = '#2f80ed';
+  ctx.fill();
+  ctx.fillStyle = '#ffffff';
+  ctx.font = 'bold 21px sans-serif';
+  ctx.textAlign = 'center';
+  ctx.fillText('Dr. Nomen', 150, 454);
+
+  ctx.fillStyle = '#4c5f7a';
+  ctx.font = 'bold 16px sans-serif';
+  ctx.fillText('2:00 Video + 8 Topics', 150, 504);
+  ctx.fillStyle = '#129864';
+  ctx.font = 'bold 16px sans-serif';
+  ctx.fillText('Tap Screen to Watch', 150, 530);
+
+  // Right 4x2 Grid of 8 Video Thumbnails
+  const gridX = 294;
+  const gridY = 108;
+  const cols = 4;
+  const cellW = 166;
+  const cellH = 208;
+  const gapX = 14;
+  const gapY = 22;
+
+  VIDEO_LESSONS.forEach((video, idx) => {
+    const col = idx % cols;
+    const row = Math.floor(idx / cols);
+    const x = gridX + col * (cellW + gapX);
+    const y = gridY + row * (cellH + gapY);
+
+    const status = lockStatuses[video.ruleId] ?? (video.ruleId === 1 ? 'unlocked' : 'locked-previous');
+    const isLocked =
+      VIDEOS_FOLLOW_RULE_LOCKS &&
+      (status === 'locked-previous' || status === 'locked-next-day' || status === 'locked-sheet');
+
+    // Card background
+    drawRoundedRectPath(ctx, x, y, cellW, cellH, 18);
+    ctx.fillStyle = isLocked ? '#f2f6fb' : '#ffffff';
+    ctx.fill();
+    ctx.strokeStyle = isLocked ? '#c5d8ee' : video.accentHex;
+    ctx.lineWidth = isLocked ? 2.5 : 3.5;
+    ctx.stroke();
+
+    // Inner pastel thumbnail preview box
+    drawRoundedRectPath(ctx, x + 10, y + 10, cellW - 20, 88, 12);
+    ctx.fillStyle = isLocked ? '#e7eef8' : video.accentBgHex;
+    ctx.fill();
+
+    // Number pill inside preview
+    drawRoundedRectPath(ctx, x + 16, y + 16, 42, 26, 8);
+    ctx.fillStyle = isLocked ? '#8ca3bf' : video.accentHex;
+    ctx.fill();
+    ctx.fillStyle = '#ffffff';
+    ctx.font = 'bold 16px sans-serif';
+    ctx.textAlign = 'center';
+    ctx.fillText(`#${video.ruleId}`, x + 37, y + 30);
+
+    // Formula preview inside box
+    ctx.fillStyle = isLocked ? '#758aa6' : '#27364d';
+    ctx.font = 'bold 21px monospace';
+    ctx.fillText(video.thumbnailFormula, x + cellW / 2, y + 72);
+
+    // Subtopic title (wrapped cleanly to 2 lines)
+    ctx.textAlign = 'left';
+    ctx.fillStyle = isLocked ? '#607491' : '#27364d';
+    ctx.font = 'bold 16px sans-serif';
+    const rawLabel = video.shortTitle.replace(/^\d+\.\s*/, '');
+    const words = rawLabel.split(' ');
+    let line1 = '';
+    let line2 = '';
+    for (const w of words) {
+      const next = line1 ? `${line1} ${w}` : w;
+      if (ctx.measureText(next).width <= cellW - 24 && !line2) {
+        line1 = next;
+      } else {
+        line2 = line2 ? `${line2} ${w}` : w;
+      }
+    }
+    ctx.fillText(line1, x + 12, y + 122);
+    if (line2) {
+      ctx.fillText(line2.slice(0, 17), x + 12, y + 144);
+    }
+
+    // Bottom status bar inside thumbnail
+    if (isLocked) {
+      drawRoundedRectPath(ctx, x + 12, y + 164, cellW - 24, 30, 9);
+      ctx.fillStyle = '#e5edf7';
+      ctx.fill();
+      drawPadlockIcon(ctx, x + 30, y + 179, '#607491', 0.72);
+      ctx.fillStyle = '#4c5f7a';
+      ctx.font = 'bold 14px sans-serif';
+      ctx.fillText('Locked', x + 48, y + 180);
+    } else {
+      drawRoundedRectPath(ctx, x + 12, y + 164, cellW - 24, 30, 9);
+      ctx.fillStyle = status === 'passed' ? '#d9f7ea' : '#e6f4ff';
+      ctx.fill();
+      ctx.fillStyle = status === 'passed' ? '#0f7a52' : '#1b5ec2';
+      ctx.font = 'bold 14px sans-serif';
+      ctx.fillText(status === 'passed' ? '▶ Watch (Passed)' : '▶ Watch Now', x + 22, y + 180);
+    }
+  });
+}
+
+export function createSideWallVideoTvStation(
+  mats: LabMaterials,
+  anisotropy: number,
+): SideWallVideoTvHandle {
+  const ownedTextures: THREE.Texture[] = [];
+  const ownedMaterials: THREE.Material[] = [];
+  const hitMeshes: THREE.Mesh[] = [];
+
+  const group = new THREE.Group();
+
+  // White satin frame materials (strictly light colors — NO black TV frame)
+  const whiteFrameMat = new THREE.MeshStandardMaterial({
+    color: 0xf7fbff,
+    roughness: 0.24,
+    metalness: 0.08,
+  });
+  const skyAccentMat = new THREE.MeshStandardMaterial({
+    color: 0x2f80ed,
+    roughness: 0.3,
+    metalness: 0.08,
+  });
+  const shelfTopMat = new THREE.MeshStandardMaterial({
+    color: 0xffffff,
+    roughness: 0.22,
+    metalness: 0.05,
+  });
+  ownedMaterials.push(whiteFrameMat, skyAccentMat, shelfTopMat);
+
+  // Wall mounting arm & plate attached to right wall (local Z = 0 sits near wall, +Z faces -X toward viewer)
+  const wallPlate = new THREE.Mesh(new THREE.BoxGeometry(0.46, 0.34, 0.03), mats.chrome);
+  wallPlate.position.set(0, 0, 0.015);
+  group.add(wallPlate);
+
+  const arm = new THREE.Mesh(new THREE.BoxGeometry(0.12, 0.12, 0.14), mats.chrome);
+  arm.position.set(0, 0, 0.085);
+  group.add(arm);
+
+  // Tilted TV assembly (tilted downward slightly toward the viewer at eye height 1.6m)
+  const tvAssembly = new THREE.Group();
+  tvAssembly.position.set(0, 0, 0.14);
+  tvAssembly.rotation.x = 0.095; // Tilts top slightly forward & face slightly downward toward viewer
+
+  const screenW = 2.4;
+  const screenH = 1.35;
+  const framePad = 0.075;
+
+  // Backlight soft sky-blue glow behind TV
+  const glowTex = createSoftGlowTexture();
+  ownedTextures.push(glowTex);
+  const tvGlowMat = new THREE.MeshBasicMaterial({
+    map: glowTex,
+    color: 0x8fd3ff,
+    transparent: true,
+    opacity: 0.72,
+    blending: THREE.AdditiveBlending,
+    depthWrite: false,
+  });
+  ownedMaterials.push(tvGlowMat);
+  const backlightPlane = new THREE.Mesh(
+    new THREE.PlaneGeometry(screenW + 0.65, screenH + 0.52),
+    tvGlowMat,
+  );
+  backlightPlane.position.set(0, 0, -0.045);
+  backlightPlane.renderOrder = 1;
+  tvAssembly.add(backlightPlane);
+
+  // White TV Chassis & Bezel
+  const chassis = new THREE.Mesh(
+    new THREE.BoxGeometry(screenW + framePad * 2, screenH + framePad * 2, 0.065),
+    whiteFrameMat,
+  );
+  chassis.castShadow = true;
+  chassis.receiveShadow = true;
+  chassis.userData.interactiveType = 'video-tv';
+  tvAssembly.add(chassis);
+  hitMeshes.push(chassis);
+
+  // Thin sky-blue outer trim strip
+  const topTrim = new THREE.Mesh(
+    new THREE.BoxGeometry(screenW + framePad * 2 + 0.01, 0.018, 0.07),
+    skyAccentMat,
+  );
+  topTrim.position.set(0, screenH / 2 + framePad - 0.004, 0.002);
+  tvAssembly.add(topTrim);
+
+  // Power / audio indicator pill at bottom white bezel
+  const statusPill = new THREE.Mesh(new THREE.BoxGeometry(0.16, 0.014, 0.014), skyAccentMat);
+  statusPill.position.set(0, -(screenH / 2 + framePad * 0.48), 0.036);
+  tvAssembly.add(statusPill);
+
+  // Dynamic 1024x576 Idle Canvas Screen
+  const screenCanvas = document.createElement('canvas');
+  screenCanvas.width = 1024;
+  screenCanvas.height = 576;
+  const sCtx = screenCanvas.getContext('2d')!;
+  drawIdleTvMenuCanvas(sCtx, { 1: 'unlocked' });
+
+  const screenTex = new THREE.CanvasTexture(screenCanvas);
+  screenTex.colorSpace = THREE.SRGBColorSpace;
+  screenTex.anisotropy = anisotropy;
+  screenTex.needsUpdate = true;
+  ownedTextures.push(screenTex);
+
+  const screenMat = new THREE.MeshBasicMaterial({ map: screenTex });
+  ownedMaterials.push(screenMat);
+
+  const screenFace = new THREE.Mesh(new THREE.PlaneGeometry(screenW, screenH), screenMat);
+  screenFace.position.set(0, 0, 0.036);
+  screenFace.userData.interactiveType = 'video-tv';
+  tvAssembly.add(screenFace);
+  hitMeshes.push(screenFace);
+
+  group.add(tvAssembly);
+
+  // Small white wall shelf underneath TV (y = -0.78 relative to TV center at y = 2.02 -> y = 1.24 floor height)
+  const shelfY = -0.78;
+  const shelfGroup = new THREE.Group();
+  shelfGroup.position.set(0, shelfY, 0.13);
+
+  const shelfBoard = new THREE.Mesh(new THREE.BoxGeometry(2.08, 0.04, 0.24), shelfTopMat);
+  shelfBoard.castShadow = true;
+  shelfBoard.receiveShadow = true;
+  shelfGroup.add(shelfBoard);
+
+  for (const bx of [-0.78, 0.78]) {
+    const bracket = new THREE.Mesh(new THREE.BoxGeometry(0.04, 0.12, 0.18), mats.chrome);
+    bracket.position.set(bx, -0.075, -0.02);
+    shelfGroup.add(bracket);
+  }
+
+  // Decorative mini bottles/flasks on the small shelf under the TV
+  const bottleA = createBeaker(mats, 0.032, 0.095, mats.liquidBlue, 0.65, true);
+  bottleA.position.set(-0.72, 0.02, 0.02);
+  shelfGroup.add(bottleA);
+
+  const bottleB = createErlenmeyerFlask(mats, 0.85, mats.liquidAmber, 0.5);
+  bottleB.position.set(0.7, 0.02, 0.02);
+  shelfGroup.add(bottleB);
+
+  const remoteProp = new THREE.Mesh(new THREE.BoxGeometry(0.14, 0.018, 0.055), whiteFrameMat);
+  remoteProp.position.set(0, 0.029, 0.03);
+  remoteProp.rotation.y = 0.14;
+  shelfGroup.add(remoteProp);
+
+  group.add(shelfGroup);
+
+  // Floating Title above TV ("Dr. Nomen's Video Lessons") — light style only
+  const titleCanvas = document.createElement('canvas');
+  titleCanvas.width = 720;
+  titleCanvas.height = 170;
+  const tCtx = titleCanvas.getContext('2d')!;
+  drawRoundedRectPath(tCtx, 8, 8, 704, 154, 28);
+  tCtx.fillStyle = '#ffffff';
+  tCtx.fill();
+  tCtx.lineWidth = 5;
+  tCtx.strokeStyle = '#2f80ed';
+  tCtx.stroke();
+
+  drawRoundedRectPath(tCtx, 28, 26, 156, 36, 12);
+  tCtx.fillStyle = '#2f80ed';
+  tCtx.fill();
+  tCtx.fillStyle = '#ffffff';
+  tCtx.font = 'bold 19px sans-serif';
+  tCtx.textAlign = 'center';
+  tCtx.textBaseline = 'middle';
+  tCtx.fillText('VIDEO TV', 106, 45);
+
+  tCtx.textAlign = 'left';
+  tCtx.fillStyle = '#129864';
+  tCtx.font = 'bold 21px sans-serif';
+  tCtx.fillText('TAP SCREEN OR TITLE TO WATCH', 200, 45);
+
+  tCtx.fillStyle = '#27364d';
+  tCtx.font = 'bold 40px sans-serif';
+  tCtx.fillText("Dr. Nomen's Video Lessons", 28, 114);
+
+  const titleTex = new THREE.CanvasTexture(titleCanvas);
+  titleTex.colorSpace = THREE.SRGBColorSpace;
+  titleTex.anisotropy = anisotropy;
+  titleTex.needsUpdate = true;
+  ownedTextures.push(titleTex);
+
+  const titleGlowMat = new THREE.MeshBasicMaterial({
+    map: glowTex,
+    color: 0x38bdf8,
+    transparent: true,
+    opacity: 0.55,
+    blending: THREE.AdditiveBlending,
+    depthWrite: false,
+  });
+  ownedMaterials.push(titleGlowMat);
+  const titleGlowMesh = new THREE.Mesh(new THREE.PlaneGeometry(1.75, 0.44), titleGlowMat);
+  titleGlowMesh.position.z = -0.008;
+  titleGlowMesh.renderOrder = 4;
+
+  const titleMat = new THREE.MeshBasicMaterial({
+    map: titleTex,
+    transparent: true,
+    depthWrite: true,
+  });
+  ownedMaterials.push(titleMat);
+
+  const titleHitMesh = new THREE.Mesh(new THREE.PlaneGeometry(1.52, 0.36), titleMat);
+  titleHitMesh.userData.interactiveType = 'video-tv';
+  titleHitMesh.renderOrder = 5;
+  hitMeshes.push(titleHitMesh);
+
+  const titleBasePos = new THREE.Vector3(5.42, 2.98, -0.35);
+  const titleGroup = new THREE.Group();
+  titleGroup.position.copy(titleBasePos);
+  titleGroup.add(titleGlowMesh, titleHitMesh);
+
+  let lastSignature = '';
+
+  const setLockStatuses = (lockStatuses: Record<number, RuleLockStatus>) => {
+    const sig = VIDEO_LESSONS.map(
+      (v) => `${v.id}:${lockStatuses[v.ruleId] ?? (v.ruleId === 1 ? 'u' : 'l')}`,
+    ).join('|');
+    if (sig === lastSignature) return;
+    lastSignature = sig;
+    drawIdleTvMenuCanvas(sCtx, lockStatuses);
+    screenTex.needsUpdate = true;
+  };
+
+  return {
+    group,
+    titleGroup,
+    titleBasePos,
+    hitMeshes,
+    setLockStatuses,
     dispose: () => {
       ownedTextures.forEach((t) => t.dispose());
       ownedMaterials.forEach((m) => m.dispose());

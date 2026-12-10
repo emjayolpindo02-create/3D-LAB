@@ -135,9 +135,28 @@ export function selectMaleEnglishVoice<T extends MinimalVoiceLike>(
   };
 }
 
-export function computeEffectiveRate(baseRate: number, speed: VoiceSpeedPreset): number {
-  const factor = speed === 'slow' ? 0.8 : speed === 'fast' ? 1.24 : 1;
-  return Number(Math.max(0.6, Math.min(1.6, baseRate * factor)).toFixed(2));
+export function speedPresetToMultiplier(speed: VoiceSpeedPreset): number {
+  return speed === 'slow' ? 0.8 : speed === 'fast' ? 1.24 : 1;
+}
+
+export function computeEffectiveRate(
+  baseRate: number,
+  speed: VoiceSpeedPreset,
+  rateMultiplier?: number,
+): number {
+  const factor = typeof rateMultiplier === 'number' ? rateMultiplier : speedPresetToMultiplier(speed);
+  return Number(Math.max(0.55, Math.min(1.75, baseRate * factor)).toFixed(2));
+}
+
+export function computeWordsPerSecondDurationMs(
+  text: string,
+  rateMultiplier = 1,
+  wordsPerSec = 2.5,
+): number {
+  const words = text.trim().split(/\s+/).filter(Boolean).length;
+  const safeMult = Math.max(0.5, rateMultiplier);
+  const ms = Math.round((Math.max(1, words) / wordsPerSec) * 1000 / safeMult);
+  return Math.max(2400, ms);
 }
 
 const DIGIT_WORDS: Record<string, string> = {
@@ -436,10 +455,39 @@ export function initDrNomenVoiceListener(): void {
   window.speechSynthesis.addEventListener?.('voiceschanged', refresh);
 }
 
+function scheduleTimedSentenceProgress(
+  displayOrSpeakText: string,
+  speakableText: string,
+  rateMultiplier: number,
+  callbacks: SpeechControllerCallbacks,
+): void {
+  callbacks.onStart?.();
+  const sentences = splitIntoSentences(displayOrSpeakText);
+  const totalMs = computeWordsPerSecondDurationMs(speakableText, rateMultiplier, 2.5);
+  const wordCounts = sentences.map((s) => Math.max(1, s.trim().split(/\s+/).filter(Boolean).length));
+  const totalWords = Math.max(1, wordCounts.reduce((sum, n) => sum + n, 0));
+
+  let elapsedMs = 0;
+  sentences.forEach((_, idx) => {
+    const startAt = elapsedMs;
+    const t = window.setTimeout(() => {
+      callbacks.onSentenceIndex?.(idx);
+    }, startAt);
+    fallbackIntervalIds.push(t);
+    elapsedMs += Math.round((wordCounts[idx] / totalWords) * totalMs);
+  });
+
+  const endTimer = window.setTimeout(() => {
+    callbacks.onEnd?.();
+  }, totalMs);
+  fallbackIntervalIds.push(endTimer);
+}
+
 export function speakAsDrNomen(
   displayOrSpeakText: string,
   options: {
     speed: VoiceSpeedPreset;
+    rateMultiplier?: number;
     muted: boolean;
     recordedAudioUrl?: string | null;
     isAlreadySpeakable?: boolean;
@@ -455,21 +503,14 @@ export function speakAsDrNomen(
     return;
   }
 
+  const rateMultiplier =
+    typeof options.rateMultiplier === 'number'
+      ? options.rateMultiplier
+      : speedPresetToMultiplier(options.speed);
+
   if (options.muted) {
-    // Still drive sentence-by-sentence captions visually when muted so students can follow!
-    options.onStart?.();
-    const sentences = splitIntoSentences(displayOrSpeakText);
-    const stepMs = options.speed === 'slow' ? 2100 : options.speed === 'fast' ? 1100 : 1550;
-    sentences.forEach((_, idx) => {
-      const t = window.setTimeout(() => {
-        options.onSentenceIndex?.(idx);
-      }, idx * stepMs);
-      fallbackIntervalIds.push(t);
-    });
-    const endTimer = window.setTimeout(() => {
-      options.onEnd?.();
-    }, Math.max(1, sentences.length) * stepMs);
-    fallbackIntervalIds.push(endTimer);
+    // Drive sentence-by-sentence captions visually at ~2.5 words/sec when muted
+    scheduleTimedSentenceProgress(displayOrSpeakText, speakableText, rateMultiplier, options);
     return;
   }
 
@@ -478,8 +519,7 @@ export function speakAsDrNomen(
     try {
       const audio = new Audio(options.recordedAudioUrl);
       activeAudioEl = audio;
-      audio.playbackRate =
-        options.speed === 'slow' ? 0.85 : options.speed === 'fast' ? 1.2 : 1;
+      audio.playbackRate = Math.max(0.55, Math.min(1.75, rateMultiplier));
       const sentences = splitIntoSentences(displayOrSpeakText);
       audio.onplay = () => {
         options.onStart?.();
@@ -510,7 +550,7 @@ export function speakAsDrNomen(
   }
 
   if (typeof window === 'undefined' || !('speechSynthesis' in window)) {
-    options.onEnd?.();
+    scheduleTimedSentenceProgress(displayOrSpeakText, speakableText, rateMultiplier, options);
     return;
   }
 
@@ -537,24 +577,32 @@ export function speakAsDrNomen(
     }
     utterance.lang = chosen.voice?.lang || 'en-US';
     utterance.pitch = chosen.pitch;
-    utterance.rate = computeEffectiveRate(chosen.baseRate, options.speed);
+    utterance.rate = computeEffectiveRate(chosen.baseRate, options.speed, options.rateMultiplier);
     utterance.volume = 1;
 
     let gotBoundary = false;
+    let started = false;
     const sentences = splitIntoSentences(displayOrSpeakText);
-    const estSentenceMs = options.speed === 'slow' ? 2200 : options.speed === 'fast' ? 1200 : 1650;
+    const totalMs = computeWordsPerSecondDurationMs(speakableText, rateMultiplier, 2.5);
+    const wordCounts = sentences.map((s) =>
+      Math.max(1, s.trim().split(/\s+/).filter(Boolean).length),
+    );
+    const totalWords = Math.max(1, wordCounts.reduce((sum, n) => sum + n, 0));
 
     utterance.onstart = () => {
+      started = true;
       options.onStart?.();
       options.onSentenceIndex?.(0);
-      // Fallback sentence highlighting if browser does not fire boundary events
+      let elapsedMs = 0;
       sentences.forEach((_, idx) => {
+        const startAt = elapsedMs;
+        elapsedMs += Math.round((wordCounts[idx] / totalWords) * totalMs);
         if (idx === 0) return;
         const t = window.setTimeout(() => {
           if (!gotBoundary) {
             options.onSentenceIndex?.(idx);
           }
-        }, idx * estSentenceMs);
+        }, startAt);
         fallbackIntervalIds.push(t);
       });
     };
@@ -573,11 +621,16 @@ export function speakAsDrNomen(
     utterance.onerror = () => {
       for (const id of fallbackIntervalIds) window.clearTimeout(id);
       fallbackIntervalIds = [];
-      options.onEnd?.();
+      if (!started) {
+        // Headless or speech-blocked environments: smoothly run timed caption progression
+        scheduleTimedSentenceProgress(displayOrSpeakText, speakableText, rateMultiplier, options);
+      } else {
+        options.onEnd?.();
+      }
     };
 
     window.speechSynthesis.speak(utterance);
   } catch {
-    options.onEnd?.();
+    scheduleTimedSentenceProgress(displayOrSpeakText, speakableText, rateMultiplier, options);
   }
 }
